@@ -1,7 +1,10 @@
-This ISO is built for LineOS, a Linux distribution based on Arch Linux.
+This ISO is built for LineOS by Line Inc., a Linux distribution based on Arch Linux.
+
+LineOS website, support and documentation:
+https://lineinc.ro
 
 LineOS Sources:
-https://github.com/Line-Incorporated/lineiso
+https://github.com/line-inc/lineiso
 
 Arch Linux Source:
 https://gitlab.archlinux.org/archlinux/archiso
@@ -20,5 +23,8 @@ Please note the following about the Live environment:
 - The Live ISO is not intended for daily use.
 
 Welcome to LineOS
+
+Copyright (c) Line Inc. All rights reserved.
+LineOS includes free software; see each package for its license.
 
 ------------------

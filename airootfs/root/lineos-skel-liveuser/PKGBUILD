@@ -1,11 +1,12 @@
-# Maintainer: LineOS
+# Maintainer: Line Inc. <https://lineinc.ro>
+# Copyright (c) Line Inc. All rights reserved.
 
 pkgname='lineos-skel-liveuser'
 pkgver=2.0
 pkgrel=1
 pkgdesc='Liveuser specific skel setup for KDE LineOS'
 arch=('any')
-url='https://www.lineos.ro'
+url='https://lineinc.ro'
 license=('GPL3')
 source=()
 

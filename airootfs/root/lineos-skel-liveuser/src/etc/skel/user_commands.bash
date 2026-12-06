@@ -1,7 +1,7 @@
 #!/bin/bash
 #
 # This file can contain commands that will be executed (as root) at the end of
-# EndeavourOS install (in online mode only) on the target system.
+# LineOS install (in online mode only) on the target system.
 #
 # NOTE! This is an advanced feature, so you need to know exactly
 # what you are doing. Otherwise bad things can happen...
