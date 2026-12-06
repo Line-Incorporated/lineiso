@@ -92,3 +92,11 @@ systray.writeConfig("hiddenItems", "org.kde.plasma.keyboardlayout");
 panel.addWidget("org.kde.plasma.digitalclock")
 panel.addWidget("org.kde.plasma.showdesktop")
 
+
+// LineOS: default live session wallpaper (all 12 official LineOS wallpapers
+// are selectable from /usr/share/wallpapers/LineOS)
+desktops().forEach(function (desktop) {
+    desktop.wallpaperPlugin = "org.kde.image";
+    desktop.currentConfigGroup = ["Wallpaper", "org.kde.image", "General"];
+    desktop.writeConfig("Image", "file:///usr/share/lineos/backgrounds/lineos-wallpaper.png");
+});
