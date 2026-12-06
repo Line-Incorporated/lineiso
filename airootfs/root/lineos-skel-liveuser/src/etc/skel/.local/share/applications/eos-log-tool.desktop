@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 Encoding=UTF-8
-Name=EndeavourOS log tool
+Name=LineOS log tool
 Comment=Log tool to send selected system logs to the internet
 Comment[de]=Log-Tool zum Teilen ausgewählter Systemprotokolle über das Internet
 Comment[es]=Herramienta de registro para enviar registros del sistema seleccionados a Internet
