@@ -12,8 +12,9 @@ magick airootfs/root/livewall-original.png \
   -annotate +10+10 "$(date '+%Y-%m-%d')" \
   airootfs/root/livewall.png
 
-# Get wallpaper for installed system
-wget -qN --show-progress -P "airootfs/root/" "https://raw.githubusercontent.com/Line-Incorporated/Branding/main/backgrounds/lineos-wallpaper.png"
+# Wallpaper for the installed system ships in the repo:
+# airootfs/root/lineos-wallpaper.png (all 12 official wallpapers live in
+# airootfs/usr/share/lineos/backgrounds/)
 
 # Make sure build scripts are executable
 chmod +x "./"{"mkarchiso","run_before_squashfs.sh"}

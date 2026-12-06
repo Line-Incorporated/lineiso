@@ -104,7 +104,14 @@ rm -R "/root/root-theme"
 
 echo "---> ensure LineOS release info exists --->"
 mkdir -p "/usr/lib"
-echo "VERSION=$(date +%Y.%m.%d)" > "/usr/lib/lineos-release"
+cat > "/usr/lib/lineos-release" << RELEASE
+NAME="LineOS"
+PUBLISHER="Line Inc."
+HOME_URL="https://lineinc.ro"
+SUPPORT_URL="https://lineinc.ro"
+VERSION=$(date +%Y.%m.%d)
+COPYRIGHT="Copyright (c) Line Inc. All rights reserved."
+RELEASE
 
 echo "---> Add builddate to motd --->"
 cat "/usr/lib/lineos-release" >> "/etc/motd"
@@ -127,10 +134,18 @@ echo " --> per default now in airootfs/etc/systemd/system/multi-user.target.want
 systemctl set-default multi-user.target
 
 echo "---> Set wallpaper for live-session and original for installed system --->"
-mkdir -p "/usr/share/lineos/backgrounds"
+mkdir -p "/usr/share/lineos/backgrounds" "/etc/calamares/files"
 mv "/root/lineos-wallpaper.png" "/etc/calamares/files/lineos-wallpaper.png"
+# compatibility: the upstream Calamares scripts still look for this name
+cp -a "/etc/calamares/files/lineos-wallpaper.png" "/etc/calamares/files/endeavouros-wallpaper.png"
 mv "/root/livewall.png" "/usr/share/lineos/backgrounds/lineos-wallpaper.png"
-chmod 644 "/usr/share/lineos/backgrounds/"*".png"
+chmod 644 "/usr/share/lineos/backgrounds/"*.{png,jpg} "/usr/share/lineos/lineos-icon.png" "/etc/calamares/files/"*"-wallpaper.png"
+
+echo "---> make the 12 official LineOS wallpapers selectable in KDE Plasma --->"
+mkdir -p "/usr/share/wallpapers/LineOS"
+for wall in "/usr/share/lineos/backgrounds/"lineos-wallpaper-*.{png,jpg}; do
+    ln -sf "\$wall" "/usr/share/wallpapers/LineOS/\${wall##*/}"
+done
 
 echo "---> install bash configs back into /etc/skel for offline install target --->"
 cp -af "/root/filebackups/"{".bashrc",".bash_profile"} "/etc/skel/"
