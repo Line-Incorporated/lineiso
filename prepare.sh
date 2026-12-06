@@ -32,5 +32,5 @@ get_pkg() {
 get_pkg "eos-settings-plasma"
 
 # Build liveuser skel
-cd "airootfs/root/endeavouros-skel-liveuser"
+cd "airootfs/root/lineos-skel-liveuser"
 makepkg -f
