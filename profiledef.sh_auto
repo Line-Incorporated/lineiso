@@ -2,7 +2,7 @@
 # shellcheck disable=SC2034
 
 iso_name="LineOS"
-iso_label="EOS_$(date +%Y%m)"
+iso_label="LOS_$(date +%Y%m)"
 iso_publisher="LineOS <https://lineos.ro>"
 iso_application="LineOS Live/Rescue CD"
 iso_version="$(date --date="@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y.%m.%d)"
