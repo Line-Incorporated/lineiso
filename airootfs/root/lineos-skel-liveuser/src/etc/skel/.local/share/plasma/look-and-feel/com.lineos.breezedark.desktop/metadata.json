@@ -1,0 +1,11 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Category": "",
+        "Description": "Breeze Dark LineOS",
+        "Id": "com.lineos.breezedark.desktop",
+        "License": "GPLv2+",
+        "Name": "Breeze Dark LineOS",
+        "Website": "https://lineinc.ro"
+    }
+}

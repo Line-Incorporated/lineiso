@@ -27,4 +27,4 @@ theme=Breeze
 name=default
 
 [Wallpaper]
-Image=EndeavourOS
+Image=/usr/share/lineos/backgrounds/lineos-wallpaper.png
