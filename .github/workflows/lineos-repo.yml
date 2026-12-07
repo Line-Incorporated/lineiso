@@ -36,9 +36,11 @@ jobs:
         with:
           fetch-depth: 0   # full history: the package version counts commits
 
-      - name: Build packages and repository (Arch Linux container)
+      - name: Build, sign and publish packages (Arch Linux container)
+        env:
+          LINEOS_SIGNING_KEY: ${{ secrets.LINEOS_SIGNING_KEY }}
         run: |
-          docker run --rm -v "$PWD:/src:ro" -v "$PWD/_site:/site" archlinux:base-devel \
+          docker run --rm -e LINEOS_SIGNING_KEY -v "$PWD:/src:ro" -v "$PWD/_site:/site" archlinux:base-devel \
             bash /src/.github/scripts/build-lineos-repo.sh /src /site
           sudo chown -R "$(id -u):$(id -g)" _site
 

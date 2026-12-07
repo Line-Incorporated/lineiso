@@ -13,7 +13,7 @@ pkgdesc="LineOS branding: os-release, wallpapers, icons, Plasma look and feel, l
 arch=('any')
 url="https://lineinc.ro"
 license=('LicenseRef-LineInc')
-depends=('bash')
+depends=('bash' 'lineos-keyring')
 optdepends=('plymouth: LineOS boot animation'
             'fastfetch: system info with the Line Inc. logo')
 install=lineos-branding.install

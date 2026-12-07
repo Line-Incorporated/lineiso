@@ -6,3 +6,8 @@ pkgbuilds/*/pkg/
 pkgbuilds/*/*.tar.gz
 pkgbuilds/*/*.pkg.tar.zst
 airootfs/root/packages/*.pkg.tar.zst
+
+# never commit signing keys
+*PRIVATE*
+*.rev
+secring*
