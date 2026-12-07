@@ -1,0 +1,167 @@
+#!/usr/bin/env bash
+#
+# LineOS Welcome - LineOS 1.0 Full Release (Cookie)
+# Copyright (c) Line Inc. All rights reserved. - https://lineinc.ro
+#
+# Usage:
+#   lineos-welcome              open the welcome window
+#   lineos-welcome --install    go straight to "Install LineOS" (live session only)
+#   lineos-welcome --autostart  used by ~/.config/autostart (installed system: first login only)
+
+readonly TITLE="LineOS Welcome"
+readonly PRODUCT="LineOS 1.0 Full Release (Cookie)"
+readonly URL="https://lineinc.ro"
+readonly ICON="/usr/share/pixmaps/lineos-icon.png"
+readonly CALAMARES_DIR="/etc/calamares"
+readonly INSTALL_LOG="$HOME/lineos-install.log"     # copied to the target by Calamares (shellprocess@copyfiles)
+
+is_live() { [[ -d /run/archiso ]] && [[ "$(id -un)" == "liveuser" ]]; }
+
+die() {
+    echo "lineos-welcome: $1" >&2
+    yad --title="$TITLE" --window-icon="$ICON" --image=dialog-error --center \
+        --text="<b>$1</b>" --button=OK:0 2>/dev/null
+    exit 1
+}
+
+has_internet() {
+    curl -fsS --max-time 6 -o /dev/null https://archlinux.org 2>/dev/null \
+        || curl -fsS --max-time 6 -o /dev/null "$URL" 2>/dev/null
+}
+
+run_in_terminal() {
+    # $1 = window title, $2 = shell commands
+    local cmd="$2; echo; read -rp 'Done. Press Enter to close this window...'"
+    if command -v konsole >/dev/null; then
+        konsole -p tabtitle="$1" -e bash -c "$cmd"
+    elif command -v xterm >/dev/null; then
+        xterm -T "$1" -e bash -c "$cmd"
+    else
+        die "No terminal emulator found."
+    fi
+}
+
+update_mirrors_and_keyrings() {
+    run_in_terminal "Update Mirrors & Keyrings" '
+        echo "==> Ranking the fastest HTTPS Arch mirrors (reflector)..."
+        sudo reflector --protocol https --latest 20 --sort rate --save /etc/pacman.d/mirrorlist \
+            || echo "WARNING: reflector failed, keeping the current mirror list."
+        echo
+        echo "==> Refreshing package databases and keyrings..."
+        sudo pacman -Sy --needed --noconfirm archlinux-keyring endeavouros-keyring
+    '
+}
+
+open_support() {
+    xdg-open "$URL" >/dev/null 2>&1 &
+}
+
+install_lineos() {
+    is_live || die "LineOS can only be installed from the LineOS live ISO."
+    [[ -x /usr/bin/calamares ]] || die "The LineOS installer (Calamares) is not available."
+    if pgrep -x calamares >/dev/null; then
+        yad --title="$TITLE" --window-icon="$ICON" --image=dialog-information --center \
+            --text="The LineOS installer is already running." --button=OK:0
+        return
+    fi
+
+    local online_ok=no mode ret
+    has_internet && online_ok=yes
+
+    local buttons=(--button="Offline!network-offline!Install LineOS from the ISO (no internet needed)":13)
+    [[ $online_ok == yes ]] && buttons=(--button="Online!network-wired!Install LineOS with the latest packages from the internet":11 "${buttons[@]}")
+    buttons+=(--button="Cancel!gtk-cancel":1)
+
+    local text="<big><b>Install $PRODUCT</b></big>\n\n"
+    text+="<b>Offline</b>: installs the KDE Plasma desktop exactly as on this live ISO.\n"
+    if [[ $online_ok == yes ]]; then
+        text+="<b>Online</b>: downloads the latest packages and lets you choose more software."
+    else
+        text+="<i>Online install is unavailable: no internet connection was detected.</i>"
+    fi
+
+    yad --title="Install LineOS" --window-icon="$ICON" --image="$ICON" --center --width=520 \
+        --text="$text" "${buttons[@]}"
+    ret=$?
+    case $ret in
+        11) mode=online ;;
+        13) mode=offline ;;
+        *)  return ;;
+    esac
+
+    [[ -r "$CALAMARES_DIR/settings_$mode.conf" ]] || die "Installer configuration settings_$mode.conf is missing."
+
+    {
+        echo "########## $INSTALL_LOG by lineos-welcome"
+        echo "########## Started (UTC): $(date -u '+%F %T')"
+        echo "########## Install mode: $mode"
+        echo "########## $PRODUCT, ISO build: $(grep -E '^BUILD_DATE=' /usr/lib/lineos-release 2>/dev/null | cut -d= -f2)"
+        echo "########## Calamares version: $(pacman -Q calamares 2>/dev/null | awk '{print $NF}')"
+    } > "$INSTALL_LOG"
+
+    sudo cp "$CALAMARES_DIR/settings_$mode.conf" "$CALAMARES_DIR/settings.conf" >> "$INSTALL_LOG" 2>&1 \
+        || die "Could not prepare the installer configuration."
+
+    # optional user hook shipped in the live user's home (advanced users)
+    if [[ -r "$HOME/user-commands-before.bash" ]]; then
+        echo "## Running user-commands-before.bash $mode" >> "$INSTALL_LOG"
+        sudo bash "$HOME/user-commands-before.bash" "$mode" >> "$INSTALL_LOG" 2>&1
+    fi
+
+    echo "## Starting Calamares" >> "$INSTALL_LOG"
+    local kdesu=/usr/lib/kf6/kdesu
+    if [[ -x $kdesu ]] && [[ "${XDG_CURRENT_DESKTOP,,}" == *kde* ]]; then
+        "$kdesu" -t -c "calamares -D8" >> "$INSTALL_LOG" 2>&1 &
+    else
+        pkexec calamares -D8 >> "$INSTALL_LOG" 2>&1 &
+    fi
+    exit 0
+}
+
+main_window() {
+    local text ret
+    text="<big><b>Welcome to $PRODUCT</b></big>\n"
+    text+="by Line Inc. - <a href='$URL'>$URL</a>\n\n"
+    if is_live; then
+        text+="You are running the LineOS live session. Try the desktop, then install LineOS when you are ready."
+    else
+        text+="Thank you for choosing LineOS. Documentation, support and contact: $URL"
+    fi
+
+    while true; do
+        local buttons=()
+        is_live && buttons+=(--button="Install LineOS!system-software-install!Install LineOS (online or offline)":10)
+        buttons+=(--button="Update Mirrors &amp; Keyrings!view-refresh!Rank fast mirrors and refresh the package keyrings":20)
+        buttons+=(--button="Support &amp; Docs!help-browser!Open $URL":30)
+        buttons+=(--button="Close!window-close":1)
+
+        yad --title="$TITLE" --window-icon="$ICON" --image="$ICON" --center --width=560 \
+            --text="$text" "${buttons[@]}"
+        ret=$?
+        case $ret in
+            10) install_lineos ;;
+            20) update_mirrors_and_keyrings ;;
+            30) open_support ;;
+            *)  break ;;
+        esac
+    done
+}
+
+command -v yad >/dev/null || { echo "lineos-welcome: yad is required" >&2; exit 1; }
+
+case "$1" in
+    --install)
+        install_lineos
+        ;;
+    --autostart)
+        if ! is_live; then
+            marker="${XDG_CONFIG_HOME:-$HOME/.config}/lineos-welcome.done"
+            [[ -e "$marker" ]] && exit 0
+            mkdir -p "${marker%/*}" && touch "$marker"
+        fi
+        main_window
+        ;;
+    *)
+        main_window
+        ;;
+esac

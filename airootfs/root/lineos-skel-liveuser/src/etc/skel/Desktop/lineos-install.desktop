@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Install LineOS
+Comment=Install LineOS 1.0 Full Release (Cookie) by Line Inc.
+Exec=lineos-welcome --install
+TryExec=lineos-welcome
+Icon=lineos
+Terminal=false
+Categories=System;
+StartupNotify=true

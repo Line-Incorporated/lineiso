@@ -1,0 +1,45 @@
+---
+# LineOS Calamares branding - Copyright (c) Line Inc. All rights reserved.
+# https://lineinc.ro
+componentName: lineos
+welcomeStyleCalamares: false
+welcomeExpandingLogo: true
+windowExpanding: noexpand
+windowSize: 1200px,715px
+windowPlacement: center
+sidebar: widget
+navigation: widget
+
+strings:
+    productName:         LineOS
+    shortProductName:    LineOS
+    version:             1.0 Full Release (Cookie)
+    shortVersion:        1.0
+    versionedName:       LineOS 1.0 Cookie
+    shortVersionedName:  LineOS 1.0
+    bootloaderEntryName: LineOS
+    productUrl:          https://lineinc.ro
+    supportUrl:          https://lineinc.ro
+    knownIssuesUrl:      https://lineinc.ro
+    releaseNotesUrl:     https://lineinc.ro
+    donateUrl:           https://lineinc.ro
+
+images:
+    productLogo:         "lineos-icon.png"
+    productIcon:         "lineos-icon.png"
+    productWelcome:      "welcome.png"
+    productBanner:       "release-name-logo.png"
+
+slideshowAPI: 2
+slideshow:               "show.qml"
+
+style:
+   SidebarBackground:        "#31363b"
+   SidebarText:              "#ffffff"
+   SidebarTextCurrent:       "#39c653"
+   SidebarBackgroundCurrent: "#31363b"
+
+uploadServer :
+    type :    "fiche"
+    url :     "http://termbin.com:9999"
+    sizeLimit : -1

@@ -1,0 +1,94 @@
+#!/usr/bin/env bash
+#
+# LineOS - Copyright (c) Line Inc. All rights reserved. - https://lineinc.ro
+#
+# Build time (run_before_squashfs.sh): rebrand the upstream Calamares
+# configuration shipped by the calamares package for LineOS.
+# LINEOS_ROOT can point to a test tree; it is empty on the real ISO.
+
+R="${LINEOS_ROOT:-}"
+C="$R/etc/calamares"
+S="$R/usr/share/lineos"
+M="$C/modules"
+log() { echo "[lineos-calamares-branding] $*"; }
+
+if [[ ! -d "$C" ]]; then
+    log "WARNING: $C not found, Calamares branding skipped"
+    exit 0
+fi
+
+# ---- 1. branding component "lineos" --------------------------------------
+mkdir -p "$C/branding/lineos"
+if [[ -d "$C/branding/endeavouros" ]]; then
+    # keep the upstream stylesheet and slideshow translations, drop the EndeavourOS artwork
+    cp -a --update=none "$C/branding/endeavouros/." "$C/branding/lineos/"
+    rm -f "$C/branding/lineos/"{endeavouros-icon,Endeavour-horizontal-white,worldmap,slide-discover,slide-forum,slide-trust,slide-welcome-app}.png
+    rm -rf "$C/branding/endeavouros"
+fi
+cp -a "$S/calamares-branding/." "$C/branding/lineos/"
+if [[ -f "$C/branding/lineos/stylesheet.qss" ]]; then
+    sed -i -e 's#/etc/calamares/branding/endeavouros/#/etc/calamares/branding/lineos/#g' \
+           -e 's/EndeavourOS Calamares Theme/LineOS Calamares Theme/' \
+           -e 's/#7f3fbf/#39c653/gI; s/#7d7dfb/#39c653/gI' "$C/branding/lineos/stylesheet.qss"
+fi
+chmod -R a+rX "$C/branding/lineos"
+
+# ---- 2. LineOS shellprocess modules (online install target branding) -----
+cp -a "$S/calamares-modules/"*.conf "$M/"
+chmod 644 "$M/"shellprocess_lineos_*.conf
+
+# ---- 3. settings: branding + LineOS steps in the online sequence ---------
+for conf in "$C/"settings*.conf; do
+    [[ -f "$conf" ]] && sed -i --follow-symlinks 's/^branding:.*/branding: lineos/' "$conf"
+done
+if [[ -f "$C/settings_online.conf" ]]; then
+    python3 - "$C/settings_online.conf" << 'PY'
+import re, sys
+path = sys.argv[1]
+text = open(path).read()
+if "shellprocess@lineos_base" not in text:
+    instances = (
+        "- id:       lineos_base\n  module:   shellprocess\n  config:   shellprocess_lineos_base.conf\n"
+        "- id:       lineos_final\n  module:   shellprocess\n  config:   shellprocess_lineos_final.conf\n"
+    )
+    text, n1 = re.subn(r"^(sequence:)", instances + r"\1", text, count=1, flags=re.M)
+    # after "pacstrap": copy branding before users are created
+    text, n2 = re.subn(r"^([ \t]*)- pacstrap[ \t]*$", r"\g<0>\n\1- shellprocess@lineos_base", text, count=1, flags=re.M)
+    # after all packages are installed: finish branding + rebuild initramfs
+    text, n3 = re.subn(r"^([ \t]*)- packages@online[ \t]*$", r"\g<0>\n\1- shellprocess@lineos_final", text, count=1, flags=re.M)
+    if (n1, n2, n3) != (1, 1, 1):
+        sys.exit("settings_online.conf layout not recognised (%d,%d,%d), not modified" % (n1, n2, n3))
+    open(path, "w").write(text)
+print("settings_online.conf: LineOS steps present")
+PY
+fi
+
+# ---- 4. user-visible names in modules ------------------------------------
+[[ -f "$M/bootloader.conf" ]] && sed -i 's/^efiBootloaderId:.*/efiBootloaderId: "lineos"/' "$M/bootloader.conf"
+[[ -f "$M/partition.conf" ]]  && sed -i 's/^\(\s*- name:\s*\)"endeavouros"/\1"LineOS"/' "$M/partition.conf"
+[[ -f "$M/zfs.conf" ]]        && sed -i 's/^poolName:.*/poolName: zplineos/' "$M/zfs.conf"
+if [[ -f "$M/packagechooser.conf" ]]; then
+    # KDE: LineOS ships its own Plasma defaults, do not install the EndeavourOS ones
+    sed -i -e 's/^\(\s*- \)eos-settings-plasma\s*$/\1fastfetch/' \
+           -e '/^\s*- endeavouros-konsole-colors\s*$/d' \
+           -e 's/EndeavourOS/LineOS/g' \
+           -e 's#"/etc/calamares/de_images/endeavouros.png"#"/etc/calamares/branding/lineos/welcome.png"#' "$M/packagechooser.conf"
+    rm -f "$C/de_images/endeavouros.png"
+fi
+if [[ -f "$M/netinstall.yaml" ]]; then
+    # online: no EndeavourOS-branded apps or artwork; add the LineOS essentials instead
+    sed -i -e '/^\s*- \(endeavouros-branding\|eos-apps-info\|eos-log-tool\|eos-quickstart\)\s*$/d' \
+           -e 's/^\(\s*- \)welcome\s*$/\1fastfetch\n\1plymouth\n\1yad/' \
+           -e 's/EndeavourOS/LineOS/g' "$M/netinstall.yaml"
+fi
+[[ -f "$M/shellprocess_copyfiles.conf" ]] && sed -i 's/endeavour-install\.log/lineos-install.log/g' "$M/shellprocess_copyfiles.conf"
+
+# ---- 5. installed GRUB: LineOS background + Plymouth boot animation -------
+if [[ -f "$M/grubcfg.conf" ]]; then
+    sed -i 's#^\(\s*GRUB_BACKGROUND:\).*#\1 "/usr/share/lineos/grub-background.png"#' "$M/grubcfg.conf"
+    grep -q '"splash"' "$M/grubcfg.conf" || \
+        sed -i '/^kernel_params:/a\  - "quiet"\n  - "splash"\n  - "loglevel=3"\n  - "rd.udev.log_level=3"\n  - "vt.global_cursor_default=0"' "$M/grubcfg.conf"
+fi
+
+log "branding: $(grep -h '^branding:' "$C/"settings*.conf | sort -u | tr '\n' ' ')"
+exit 0

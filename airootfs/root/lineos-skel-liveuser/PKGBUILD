@@ -23,4 +23,7 @@ package() {
     do
         [[ -f ${script} ]] && chmod +x "${script}"
     done
+
+    # Desktop launchers must be executable to be trusted by Plasma
+    find "${pkgdir}/etc/skel/Desktop" -type f -name '*.desktop' -exec chmod 755 {} + 2>/dev/null || true
 }

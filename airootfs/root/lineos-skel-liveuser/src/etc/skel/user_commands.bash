@@ -9,7 +9,7 @@
 # for a meaningful customization.
 #
 # If you add commands to this file, start the whole install process fresh
-# with terminal command 'eos-welcome' after saving this file.
+# with terminal command 'lineos-welcome --install' after saving this file.
 #
 # Tip: save your customized commands into a file on an internet server
 # and fetch that file with command:

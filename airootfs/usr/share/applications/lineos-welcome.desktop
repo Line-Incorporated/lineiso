@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=LineOS Welcome
+GenericName=Welcome
+Comment=Install LineOS, update mirrors and keyrings, and get support from Line Inc.
+Exec=lineos-welcome
+TryExec=lineos-welcome
+Icon=lineos
+Terminal=false
+Categories=System;Settings;
+Keywords=lineos;welcome;install;mirrors;keyring;support;
+StartupNotify=true

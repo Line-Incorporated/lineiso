@@ -162,6 +162,10 @@ command -v gtk-update-icon-cache >/dev/null && gtk-update-icon-cache -q -t -f "/
 echo "---> fastfetch: LineOS config for new users of the installed system --->"
 install -Dm644 "/etc/xdg/fastfetch/config.jsonc" "/etc/skel/.config/fastfetch/config.jsonc"
 
+echo "---> Calamares: LineOS installer branding --->"
+/usr/share/lineos/scripts/lineos-calamares-branding
+rm -rf "/usr/share/lineos/calamares-branding" "/usr/share/lineos/calamares-modules" "/usr/share/lineos/scripts/lineos-calamares-branding"
+
 echo "---> Plymouth: verify LineOS boot animation is the default theme --->"
 plymouth-set-default-theme || true
 
