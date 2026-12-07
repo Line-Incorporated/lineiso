@@ -159,6 +159,9 @@ done
 echo "---> icon cache for the LineOS logo icons (Start button, distributor-logo) --->"
 command -v gtk-update-icon-cache >/dev/null && gtk-update-icon-cache -q -t -f "/usr/share/icons/hicolor"
 
+echo "---> fastfetch: LineOS config for new users of the installed system --->"
+install -Dm644 "/etc/xdg/fastfetch/config.jsonc" "/etc/skel/.config/fastfetch/config.jsonc"
+
 echo "---> Plymouth: verify LineOS boot animation is the default theme --->"
 plymouth-set-default-theme || true
 
