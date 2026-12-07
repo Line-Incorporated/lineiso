@@ -1,0 +1,21 @@
+# LineOS - Copyright (c) Line Inc. All rights reserved. - https://lineinc.ro
+#
+# The public key that signs the LineOS packages and the [lineos] repository.
+#   LineOS Package Signing (Line Inc.) <packages@lineinc.ro>
+#   ed25519, fingerprint 6512 D4ED F472 0AE7 D26B  0BD8 F4E7 BD86 8B40 FF28
+
+pkgname=lineos-keyring
+pkgver=${LINEOS_PKGVER:-1.0}
+pkgrel=1
+pkgdesc="LineOS package signing key"
+arch=('any')
+url="https://lineinc.ro"
+license=('LicenseRef-LineInc')
+install=lineos-keyring.install
+
+package() {
+    cd "$startdir"
+    install -Dm644 lineos.gpg     "$pkgdir/usr/share/pacman/keyrings/lineos.gpg"
+    install -Dm644 lineos-trusted "$pkgdir/usr/share/pacman/keyrings/lineos-trusted"
+    install -Dm644 lineos-revoked "$pkgdir/usr/share/pacman/keyrings/lineos-revoked"
+}

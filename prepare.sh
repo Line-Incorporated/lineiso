@@ -34,8 +34,8 @@ fi
 # the ISO so that installed systems own these files and get them updated.
 LINEOS_PKGVER="$(pkgbuilds/lineos-version)"
 export LINEOS_PKGVER
-rm -f airootfs/root/packages/lineos-branding-*.pkg.tar.zst airootfs/root/packages/lineos-welcome-*.pkg.tar.zst
-for p in lineos-branding lineos-welcome; do
+rm -f airootfs/root/packages/lineos-*.pkg.tar.zst
+for p in lineos-keyring lineos-branding lineos-welcome; do
     ( cd "pkgbuilds/$p" && makepkg -d -f --noconfirm ) \
         && cp "pkgbuilds/$p/$p-$LINEOS_PKGVER-"*.pkg.tar.zst airootfs/root/packages/ \
         || { echo "ERROR: building $p failed" >&2; exit 1; }

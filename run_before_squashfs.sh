@@ -44,6 +44,10 @@ cd "/root"
 echo "---> Init & Populate keys --->"
 pacman-key --init
 pacman-key --populate archlinux endeavouros
+echo "---> LineOS package signing key (lineos-keyring) --->"
+pacman -U --noconfirm --needed -- /root/packages/lineos-keyring-*.pkg.tar.zst
+pacman-key --populate lineos
+pacman-key --list-keys 6512D4EDF4720AE7D26B0BD8F4E7BD868B40FF28
 echo "---> generating actual ranked mirrorlist to fetch packages for offline install---> "
 cp -a "/etc/pacman.d/mirrorlist" "/etc/pacman.d/mirrorlist-from-package"
 mkdir -p "/etc/pacman.d/"
@@ -68,10 +72,11 @@ fi
 echo "---> generate mirrorlist done ---> "
 
 echo "---> LineOS [lineos] repository reachable? --->"
-if curl -fsS --max-time 30 -o /dev/null "https://line-incorporated.github.io/lineiso/x86_64/lineos.db"; then
-    echo "[lineos] repository is online"
+if curl -fsS --max-time 30 -o /dev/null "https://line-incorporated.github.io/lineiso/x86_64/lineos.db" \
+   && curl -fsS --max-time 30 -o /dev/null "https://line-incorporated.github.io/lineiso/x86_64/lineos.db.sig"; then
+    echo "[lineos] repository is online and signed"
 else
-    echo "WARNING: [lineos] repository not reachable, disabled for the rest of the build (kept in the ISO)"
+    echo "WARNING: [lineos] repository not reachable or not signed yet, disabled for the rest of the build (kept in the ISO)"
     sed -i '/^\[lineos\]\$/,/^Server = /s/^/#LINEOS-BUILD-OFF /' "/etc/pacman.conf"
 fi
 pacman -Syy

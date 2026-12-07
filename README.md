@@ -36,6 +36,7 @@ LineOS has its own pacman repository, `[lineos]`, published on GitHub Pages:
 
 * `lineos-branding` - os-release, wallpapers, icons, Plasma look and feel, login screen, boot animation
 * `lineos-welcome` - LineOS Welcome and the `lineos-update` command
+* `lineos-keyring` - the public key that signs the LineOS packages
 
 How an update reaches users:
 
@@ -44,6 +45,19 @@ How an update reaches users:
    higher version (`pkgbuilds/lineos-version`) and publishes the repository.
 3. Users run `lineos-update` (or `sudo pacman -Syu`, or the "Update LineOS" button in
    LineOS Welcome) and get the LineOS update together with Arch and EndeavourOS updates.
+
+### Package signing
+
+Every package and the repository database are signed with the LineOS key
+`6512 D4ED F472 0AE7 D26B  0BD8 F4E7 BD86 8B40 FF28`
+(LineOS Package Signing, packages@lineinc.ro); pacman requires the signatures
+(`SigLevel = Required`). The public key ships in `lineos-keyring`
+(`pkgbuilds/lineos-keyring/`) and on the repository website (`lineos.asc`).
+
+The private key is a GitHub Actions secret (`LINEOS_SIGNING_KEY`) and must
+never be committed. Keep the offline backup (private key + revocation
+certificate) somewhere safe; if the key is ever leaked, publish the revocation
+certificate and ship a new key in `lineos-keyring`.
 
 New files that installed systems should receive must also be listed in the
 PKGBUILD's `_files` (lineos-branding) or `package()` (lineos-welcome).
