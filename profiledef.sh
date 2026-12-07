@@ -28,6 +28,8 @@ file_permissions=(
   ["/usr/bin/lineos-branding"]="0:0:755"
   ["/usr/bin/lineos-welcome"]="0:0:755"
   ["/usr/bin/lineos-update"]="0:0:755"
+  ["/usr/bin/lineos-boot-animation"]="0:0:755"
+  ["/usr/lib/lineos/boot-animation-wait"]="0:0:755"
   ["/usr/bin/hide-nvidia"]="0:0:755"
   ["/usr/share/lineos/scripts/"]="0:0:755"
 

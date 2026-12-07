@@ -1,0 +1,161 @@
+#!/usr/bin/env bash
+#
+# LineOS boot animation settings - Copyright (c) Line Inc. All rights reserved.
+# https://lineinc.ro
+#
+#   lineos-boot-animation                 choose the boot animation (window)
+#   lineos-boot-animation --set lineos    LineOS 1.0 intro animation (default)
+#   lineos-boot-animation --set spinner   LineOS logo + spinning ring only
+#   lineos-boot-animation --setup         prepare the installed system for the
+#                                         animation (no initramfs rebuild)
+#   lineos-boot-animation --status        print the current choice
+#
+# Why --setup is needed on installed systems: the host-only initramfs does not
+# load the graphics driver, so Plymouth cannot draw until late in the boot and
+# the boot messages show instead. --setup adds this computer's graphics driver
+# to the initramfs and the quiet boot options the LineOS ISO also uses.
+
+TITLE="LineOS Boot Animation"
+ICON=lineos
+THEMES=(lineos lineos-spinner)
+GPU_CONF=/etc/dracut.conf.d/lineos-boot-animation.conf
+CMDLINE_STAMP=/var/lib/lineos/boot-cmdline-v1
+QUIET_OPTS=(quiet splash loglevel=3 rd.udev.log_level=3 vt.global_cursor_default=0)
+
+die() { echo "lineos-boot-animation: $*" >&2; exit 1; }
+in_chroot() { systemd-detect-virt --chroot >/dev/null 2>&1; }
+
+current_theme() {
+    plymouth-set-default-theme 2>/dev/null || echo lineos
+}
+
+# ---- graphics driver in the initramfs -----------------------------------
+gpu_drivers() {
+    local d drv mods=()
+    for d in /sys/class/drm/card[0-9]*/device/driver; do
+        [[ -e $d ]] || continue
+        drv=$(basename "$(readlink -f "$d")")
+        case $drv in
+            nvidia)    mods+=(nvidia nvidia_modeset nvidia_uvm nvidia_drm) ;;
+            bochs-drm) mods+=(bochs) ;;
+            virtio_gpu|virtio-pci) mods+=(virtio_gpu) ;;
+            *)         mods+=("${drv//-/_}") ;;
+        esac
+    done
+    printf '%s\n' "${mods[@]}" | awk 'NF && !seen[$0]++' | tr '\n' ' '
+}
+
+write_gpu_conf() {
+    local mods
+    mods=$(gpu_drivers)
+    mkdir -p "${GPU_CONF%/*}"
+    {
+        echo "# LineOS boot animation (Line Inc. - https://lineinc.ro), written by lineos-boot-animation"
+        echo "# Plymouth needs the graphics driver at the start of the boot."
+        echo 'add_dracutmodules+=" plymouth "'
+        [[ -n ${mods// } ]] && echo "add_drivers+=\" ${mods}\""
+    } > "$GPU_CONF.new"
+    if cmp -s "$GPU_CONF.new" "$GPU_CONF"; then rm -f "$GPU_CONF.new"; else mv "$GPU_CONF.new" "$GPU_CONF"; fi
+}
+
+# ---- kernel command line (once; the user may change it afterwards) --------
+add_opts() {   # add_opts "<options line>" -> line with the quiet options added
+    local line=" $1 " o
+    for o in "${QUIET_OPTS[@]}"; do
+        [[ $line == *" ${o%%=*}"[=\ ]* ]] || line+="$o "
+    done
+    echo "$line" | xargs
+}
+
+setup_cmdline() {
+    [[ -e $CMDLINE_STAMP ]] && return 0
+    local f esp
+    # systemd-boot (LineOS default): future kernels + existing entries
+    if [[ -f /etc/kernel/cmdline ]]; then
+        add_opts "$(cat /etc/kernel/cmdline)" > /etc/kernel/cmdline.new && mv /etc/kernel/cmdline.new /etc/kernel/cmdline
+    fi
+    esp=$(bootctl --print-boot-path 2>/dev/null)
+    for f in "$esp"/loader/entries/*.conf; do
+        [[ -f $f ]] || continue
+        grep -q '^options' "$f" || continue
+        local opts
+        opts=$(sed -n 's/^options[[:space:]]\+//p' "$f" | head -1)
+        sed -i "s|^options[[:space:]].*|options    $(add_opts "$opts")|" "$f"
+    done
+    # GRUB
+    if [[ -f /etc/default/grub ]] && grep -q '^GRUB_CMDLINE_LINUX_DEFAULT=' /etc/default/grub; then
+        local cur
+        cur=$(sed -n 's/^GRUB_CMDLINE_LINUX_DEFAULT=["'\'']\?\([^"'\'']*\)["'\'']\?$/\1/p' /etc/default/grub)
+        sed -i "s|^GRUB_CMDLINE_LINUX_DEFAULT=.*|GRUB_CMDLINE_LINUX_DEFAULT=\"$(add_opts "$cur")\"|" /etc/default/grub
+        if [[ -f /boot/grub/grub.cfg ]] && command -v grub-mkconfig >/dev/null; then
+            grub-mkconfig -o /boot/grub/grub.cfg >/dev/null 2>&1 || echo "warning: grub-mkconfig failed" >&2
+        fi
+    fi
+    mkdir -p "${CMDLINE_STAMP%/*}" && touch "$CMDLINE_STAMP"
+}
+
+rebuild_initramfs() {
+    in_chroot && return 0   # ISO build / installer build the initramfs themselves
+    echo ":: Rebuilding the initramfs for the boot animation..."
+    if command -v dracut-rebuild >/dev/null; then
+        dracut-rebuild
+    elif command -v mkinitcpio >/dev/null; then
+        mkinitcpio -P
+    fi
+}
+
+setup() {
+    [[ $EUID -eq 0 ]] || die "--setup must run as root"
+    # in the installer's chroot /sys is still the live system's: same computer
+    write_gpu_conf
+    # the installer writes the kernel options itself: done at the first update
+    in_chroot || setup_cmdline
+}
+
+set_theme() {   # set_theme lineos|spinner
+    [[ $EUID -eq 0 ]] || die "--set must run as root"
+    local theme
+    case $1 in
+        lineos)  theme=lineos ;;
+        spinner) theme=lineos-spinner ;;
+        *) die "unknown choice '$1' (use lineos or spinner)" ;;
+    esac
+    command -v plymouth-set-default-theme >/dev/null || die "plymouth is not installed"
+    setup
+    plymouth-set-default-theme "$theme" || die "could not select $theme"
+    rebuild_initramfs
+}
+
+# ---- window ------------------------------------------------------------------
+choose() {
+    command -v yad >/dev/null || die "yad is required"
+    local cur a=FALSE b=FALSE out choice
+    cur=$(current_theme)
+    [[ $cur == lineos-spinner ]] && b=TRUE || a=TRUE
+    out=$(yad --list --radiolist --title="$TITLE" --window-icon="$ICON" --image="$ICON" --center \
+        --width=560 --height=300 --text="<b>Boot animation</b>\nWhat LineOS shows while the computer starts.\n" \
+        --column="" --column="Animation" --column="Description" --print-column=2 --separator= \
+        "$a" "LineOS 1.0 animation" "The LineOS intro, then the spinning ring (default)" \
+        "$b" "Logo and spinner" "Only the LineOS logo with the spinning ring" \
+        --button="Cancel!window-close":1 --button="Apply!dialog-ok-apply":0) || exit 0
+    case $out in
+        "LineOS 1.0 animation") choice=lineos ;;
+        "Logo and spinner")     choice=spinner ;;
+        *) exit 0 ;;
+    esac
+    if command -v konsole >/dev/null; then
+        konsole --hold -p tabtitle="$TITLE" -e bash -c \
+            "sudo /usr/bin/lineos-boot-animation --set $choice && echo && echo 'Done. The new boot animation shows at the next start.'"
+    else
+        pkexec /usr/bin/lineos-boot-animation --set "$choice" \
+            && yad --info --title="$TITLE" --window-icon="$ICON" --center --text="Done. The new boot animation shows at the next start." --button=OK:0
+    fi
+}
+
+case "$1" in
+    --set)    set_theme "$2" ;;
+    --setup)  setup ;;
+    --status) [[ $(current_theme) == lineos-spinner ]] && echo spinner || echo lineos ;;
+    ""|--gui) choose ;;
+    *) die "unknown option $1 (see the top of $0)" ;;
+esac

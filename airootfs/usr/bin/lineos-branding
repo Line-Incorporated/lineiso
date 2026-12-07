@@ -43,3 +43,37 @@ chmod 644 /etc/lsb-release
 
 printf 'LineOS 1.0 Full Release (Cookie) \\r (\\l)\n\n' > /etc/issue
 chmod 644 /etc/issue
+
+# ---- EndeavourOS artwork -> LineOS ------------------------------------------
+# endeavouros-branding (kept: eos-* tools depend on it) ships the logo that
+# eos-update, Reflector Simple and the other eos tools show. Its files are
+# overwritten with LineOS artwork under the same names; this script runs again
+# from zz-lineos-branding.hook whenever that package is installed or updated.
+_art=/usr/share/lineos/eos-artwork
+_put() {   # _put <artwork file> <target>...
+    local src="$_art/$1" dst
+    shift
+    [ -f "$src" ] || return 0
+    for dst in "$@"; do
+        # only replace real files that exist (never follow or create links)
+        [ -f "$dst" ] && [ ! -L "$dst" ] && install -m644 "$src" "$dst"
+    done
+    return 0
+}
+for _d in /usr/share/endeavouros /usr/share/pixmaps; do
+    _put icon-256.png       "$_d/endeavouros-icon.png" "$_d/endeavouros.png" "$_d/endeavouros-dark.png"
+    _put logo.svg           "$_d/endeavouros.svg" "$_d/endeavouros-dark.svg"
+    _put logo-text.svg      "$_d/endeavouros-logo-text.svg"
+    _put logo-text-dark.svg "$_d/endeavouros-logo-text-dark.svg"
+    _put logo-text-dark.png "$_d/endeavouros-logo-text-dark.png"
+done
+_put icon-128.png  /usr/share/endeavouros/EndeavourOS-icon.png /usr/share/endeavouros/EndeavourOS-logo.png
+_put splash.png    /usr/share/endeavouros/splash.png
+_put wallpaper.png /usr/share/endeavouros/backgrounds/endeavouros-wallpaper.png \
+                   /usr/share/endeavouros/backgrounds/endeavouros-wallpaper-light.png
+
+# ---- wallpapers: only the LineOS ones ----------------------------------------
+# Plasma's "Hanabi" (/usr/share/wallpapers/Next, from the breeze package) is
+# removed; the hook runs this again after every breeze update.
+rm -rf /usr/share/wallpapers/Next
+exit 0

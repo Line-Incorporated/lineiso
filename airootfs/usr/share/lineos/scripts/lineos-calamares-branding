@@ -62,9 +62,40 @@ if "shellprocess@lineos_base" not in text:
 print("settings_online.conf: LineOS steps present")
 PY
 fi
+# boot animation step before the bootloader step (it builds the initramfs), both install types
+for conf in "$C/settings_online.conf" "$C/settings_offline.conf"; do
+    [[ -f "$conf" ]] || continue
+    python3 - "$conf" << 'PY'
+import re, sys
+path = sys.argv[1]
+text = open(path).read()
+if "shellprocess@lineos_bootanim" not in text:
+    inst = "- id:       lineos_bootanim\n  module:   shellprocess\n  config:   shellprocess_lineos_bootanim.conf\n"
+    if re.search(r"^instances:[ \t]*$", text, flags=re.M):
+        text, n1 = re.subn(r"^(instances:[ \t]*\n)", r"\1" + inst.replace("\\", "\\\\"), text, count=1, flags=re.M)
+    else:
+        text, n1 = re.subn(r"^(sequence:)", "instances:\n" + inst + r"\1", text, count=1, flags=re.M)
+    text, n2 = re.subn(r"^([ \t]*)(- eos_bootloader@\S+|- bootloader)[ \t]*$", r"\1- shellprocess@lineos_bootanim\n\g<0>", text, count=1, flags=re.M)
+    if (n1, n2) != (1, 1):
+        sys.exit(path + ": layout not recognised (%d,%d), not modified" % (n1, n2))
+    open(path, "w").write(text)
+print(path + ": LineOS boot animation step present")
+PY
+done
 
 # ---- 4. user-visible names in modules ------------------------------------
 [[ -f "$M/bootloader.conf" ]] && sed -i 's/^efiBootloaderId:.*/efiBootloaderId: "lineos"/' "$M/bootloader.conf"
+# quiet boot like the live ISO, so the LineOS boot animation is not covered by
+# boot messages on the installed system
+if [[ -f "$M/bootloader.conf" ]] && ! grep -q '"quiet"' "$M/bootloader.conf"; then
+    sed -i 's/^\(kernelParams:.*\)[[:space:]]*\]/\1, "quiet", "loglevel=3", "rd.udev.log_level=3", "vt.global_cursor_default=0" ]/' "$M/bootloader.conf"
+fi
+# desktop pictures of the online install: LineOS instead of EndeavourOS
+if [[ -d "$S/calamares-de-images" ]]; then
+    mkdir -p "$C/de_images"
+    cp -a "$S/calamares-de-images/." "$C/de_images/"
+    chmod 644 "$C/de_images/"*.png
+fi
 [[ -f "$M/partition.conf" ]]  && sed -i 's/^\(\s*- name:\s*\)"endeavouros"/\1"LineOS"/' "$M/partition.conf"
 [[ -f "$M/zfs.conf" ]]        && sed -i 's/^poolName:.*/poolName: zplineos/' "$M/zfs.conf"
 if [[ -f "$M/packagechooser.conf" ]]; then

@@ -11,6 +11,15 @@
 * Calamares fix: offline installs no longer abort at "Apply minor fixes" (wallpaper was copied to a missing EndeavourOS folder)
 * Calamares fix: the installer starts in English and keeps the language the user picks (no more GeoIP switch to the local language)
 
+## Update (December 2026)
+* Boot animation now plays on installed systems too (graphics driver in the initramfs, quiet boot options); the login screen waits for the LineOS 1.0 intro to finish
+* New "Boot Animation" setting (app menu and LineOS Welcome): LineOS 1.0 animation (default) or a simple logo with spinner
+* EndeavourOS icons, logos and splash replaced by LineOS artwork (eos-update, Reflector Simple, other eos tools)
+* Hanabi wallpaper removed; Global Theme preview shows the LineOS desktop
+* 11 LineOS profile pictures in System Settings > Users
+* LineOS Welcome opens only at the first login after installing, then no longer autostarts
+* Installer: LineOS desktop pictures in the desktop chooser, "default option for LineOS" on the bootloader page, quiet boot options
+
 Older entries below are upstream history from EndeavourOS.
 
 # Triton changes - wayland transition (2026)

@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=LineOS (simple)
+Description=LineOS logo with a spinning ring, without the intro animation - Line Inc. (https://lineinc.ro)
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/lineos-spinner
+ScriptFile=/usr/share/plymouth/themes/lineos-spinner/lineos-spinner.script
