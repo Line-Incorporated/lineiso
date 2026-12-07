@@ -1,9 +1,33 @@
+_theme_dir=/usr/share/plymouth/themes/lineos
+_stamp=/var/lib/lineos/plymouth-theme.sha256
+
+_theme_sum() {
+    find "$_theme_dir" -type f -print0 2>/dev/null | sort -z | xargs -0 sha256sum 2>/dev/null | sha256sum | cut -d' ' -f1
+}
+
 _apply() {
     /usr/bin/lineos-branding || true
-    if command -v plymouth-set-default-theme >/dev/null 2>&1 \
-       && [ "$(plymouth-set-default-theme 2>/dev/null)" != lineos ]; then
+    command -v plymouth-set-default-theme >/dev/null 2>&1 || return 0
+    if [ "$(plymouth-set-default-theme 2>/dev/null)" != lineos ]; then
         plymouth-set-default-theme lineos || true
     fi
+
+    # The boot animation is copied into the initramfs: rebuild it when the
+    # LineOS theme changed, so updated animations show at the next boot.
+    local sum old
+    sum="$(_theme_sum)"
+    old="$(cat "$_stamp" 2>/dev/null)"
+    [ "$sum" = "$old" ] && return 0
+    # inside a chroot (ISO build, Calamares) the initramfs is built separately
+    if ! systemd-detect-virt --chroot >/dev/null 2>&1; then
+        echo ":: LineOS boot animation updated, rebuilding the initramfs..."
+        if command -v dracut-rebuild >/dev/null 2>&1; then
+            dracut-rebuild || echo "warning: dracut-rebuild failed"
+        elif command -v mkinitcpio >/dev/null 2>&1; then
+            mkinitcpio -P || echo "warning: mkinitcpio -P failed"
+        fi
+    fi
+    mkdir -p "${_stamp%/*}" && echo "$sum" > "$_stamp"
 }
 
 post_install() {
