@@ -34,10 +34,47 @@ LineOS updates delivered straight through `pacman`.
 This repository builds the LineOS installer ISO and the LineOS packages.
 
 <p align="center">
-  <img src="airootfs/usr/share/lineos/backgrounds/lineos-wallpaper-01.jpg" width="32%" alt="LineOS wallpaper 1" />
-  <img src="airootfs/usr/share/lineos/backgrounds/lineos-wallpaper-02.jpg" width="32%" alt="LineOS wallpaper 2" />
-  <img src="airootfs/usr/share/lineos/backgrounds/lineos-wallpaper-03.jpg" width="32%" alt="LineOS wallpaper 3" />
+  <img src="docs/screenshots/desktop-welcome.png" width="90%" alt="LineOS live desktop with LineOS Welcome" />
 </p>
+
+<p align="center">
+  <a href="#-screenshots">Screenshots</a> ·
+  <a href="#%EF%B8%8F-under-the-hood">Under the Hood</a> ·
+  <a href="#-system-requirements">System Requirements</a> ·
+  <a href="#%EF%B8%8F-features">Features</a> ·
+  <a href="#-getting-lineos">Getting LineOS</a> ·
+  <a href="#%EF%B8%8F-building-the-iso">Building</a> ·
+  <a href="#-official-links--community">Community</a>
+</p>
+
+---
+
+## 📸 Screenshots
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/boot-menu-uefi.png" alt="UEFI boot menu" /><br/><sub><b>UEFI boot menu</b></sub></td>
+    <td align="center"><img src="docs/screenshots/boot-menu-bios.png" alt="BIOS boot menu" /><br/><sub><b>BIOS (legacy) boot menu</b></sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/boot-animation.png" alt="LineOS boot animation" /><br/><sub><b>LineOS boot animation</b></sub></td>
+    <td align="center"><img src="docs/screenshots/boot-spinner.png" alt="LineOS loading screen" /><br/><sub><b>Loading screen</b></sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/install-mode.png" alt="Choosing online or offline install" /><br/><sub><b>Online or offline install</b></sub></td>
+    <td align="center"><img src="docs/screenshots/installer.png" alt="LineOS installer" /><br/><sub><b>LineOS installer (Calamares)</b></sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/fastfetch.png" alt="fastfetch on LineOS" /><br/><sub><b>fastfetch with the Line Inc. logo</b></sub></td>
+    <td align="center">
+      <img src="airootfs/usr/share/lineos/backgrounds/lineos-wallpaper-01.jpg" width="48%" alt="LineOS wallpaper 1" />
+      <img src="airootfs/usr/share/lineos/backgrounds/lineos-wallpaper-02.jpg" width="48%" alt="LineOS wallpaper 2" /><br/>
+      <img src="airootfs/usr/share/lineos/backgrounds/lineos-wallpaper-03.jpg" width="48%" alt="LineOS wallpaper 3" />
+      <img src="airootfs/usr/share/lineos/backgrounds/lineos-wallpaper-04.jpg" width="48%" alt="LineOS wallpaper 4" /><br/>
+      <sub><b>Official LineOS wallpapers</b></sub>
+    </td>
+  </tr>
+</table>
 
 ---
 
