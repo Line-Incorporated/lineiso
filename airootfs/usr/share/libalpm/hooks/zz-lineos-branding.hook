@@ -1,0 +1,14 @@
+# LineOS branding - Line Inc. (https://lineinc.ro)
+# Named zz-* so it runs after 25-eos-os-release.hook / eos-*.hook.
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = filesystem
+Target = lsb-release
+Target = eos-hooks
+
+[Action]
+Description = Applying LineOS branding (os-release, lsb-release, issue)...
+When = PostTransaction
+Exec = /usr/bin/lineos-branding

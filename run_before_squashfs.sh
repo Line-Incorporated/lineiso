@@ -106,12 +106,17 @@ echo "---> ensure LineOS release info exists --->"
 mkdir -p "/usr/lib"
 cat > "/usr/lib/lineos-release" << RELEASE
 NAME="LineOS"
+PRETTY_NAME="LineOS 1.0 Full Release (Cookie)"
+VERSION=1.0
+VERSION_CODENAME=cookie
+BUILD_ID=1.0-Cookie
+BUILD_DATE=$(date +%Y.%m.%d)
 PUBLISHER="Line Inc."
 HOME_URL="https://lineinc.ro"
 SUPPORT_URL="https://lineinc.ro"
-VERSION=$(date +%Y.%m.%d)
 COPYRIGHT="Copyright (c) Line Inc. All rights reserved."
 RELEASE
+chmod 644 "/usr/lib/lineos-release"
 
 echo "---> Add builddate to motd --->"
 cat "/usr/lib/lineos-release" >> "/etc/motd"
@@ -125,6 +130,10 @@ echo "end of content of /root/packages. <---"
 pacman -Sy
 pacman -U --noconfirm --needed -- "/root/packages/"*".pkg.tar.zst"
 rm -rf "/root/packages/"
+
+echo "---> apply LineOS os-release / lsb-release / issue (after all package installs) --->"
+/usr/bin/lineos-branding
+cat "/etc/os-release"
 
 echo "---> Enable systemd services in case needed --->"
 echo " --> per default now in airootfs/etc/systemd/system/multi-user.target.wants"
@@ -146,6 +155,9 @@ mkdir -p "/usr/share/wallpapers/LineOS"
 for wall in "/usr/share/lineos/backgrounds/"lineos-wallpaper-*.{png,jpg}; do
     ln -sf "\$wall" "/usr/share/wallpapers/LineOS/\${wall##*/}"
 done
+
+echo "---> icon cache for the LineOS logo icons (Start button, distributor-logo) --->"
+command -v gtk-update-icon-cache >/dev/null && gtk-update-icon-cache -q -t -f "/usr/share/icons/hicolor"
 
 echo "---> install bash configs back into /etc/skel for offline install target --->"
 cp -af "/root/filebackups/"{".bashrc",".bash_profile"} "/etc/skel/"
