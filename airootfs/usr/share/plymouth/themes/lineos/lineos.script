@@ -1,0 +1,72 @@
+# LineOS 1.0 Full Release (Cookie) boot animation
+# Copyright (c) Line Inc. All rights reserved. - https://lineinc.ro
+#
+# Pure black background, centred Line Inc. logo and a smooth white spinner
+# ring below it. Only the disk-encryption password prompt is ever shown.
+
+Window.SetBackgroundTopColor(0, 0, 0);
+Window.SetBackgroundBottomColor(0, 0, 0);
+
+center_x = Window.GetX() + Window.GetWidth() / 2;
+center_y = Window.GetY() + Window.GetHeight() / 2;
+
+# --- logo ---
+logo.image = Image("lineos-icon.png");
+logo.sprite = Sprite(logo.image);
+logo.sprite.SetX(center_x - logo.image.GetWidth() / 2);
+logo.sprite.SetY(center_y - logo.image.GetHeight() / 2 - 40);
+logo.sprite.SetZ(10);
+
+# --- spinner ring (continuous 360 degree rotation) ---
+spinner.image = Image("spinner.png");
+spinner.sprite = Sprite(spinner.image);
+spinner.x = center_x - spinner.image.GetWidth() / 2;
+spinner.y = center_y + logo.image.GetHeight() / 2;
+spinner.sprite.SetPosition(spinner.x, spinner.y, 10);
+spinner.angle = 0;
+
+fun refresh_callback() {
+    # refresh runs at 50 Hz: 0.12 rad per frame = ~1 turn per second
+    spinner.angle += 0.12;
+    if (spinner.angle >= 2 * Math.Pi) spinner.angle -= 2 * Math.Pi;
+    spinner.sprite.SetImage(spinner.image.Rotate(spinner.angle));
+}
+Plymouth.SetRefreshFunction(refresh_callback);
+
+# --- password prompt (only for encrypted disks) ---
+entry.image = Image("entry.png");
+bullet.image = Image("bullet.png");
+entry.sprite = Sprite(entry.image);
+entry.x = center_x - entry.image.GetWidth() / 2;
+entry.y = spinner.y + spinner.image.GetHeight() + 40;
+entry.sprite.SetPosition(entry.x, entry.y, 20);
+entry.sprite.SetOpacity(0);
+prompt.sprite = Sprite();
+prompt.sprite.SetOpacity(0);
+bullets = [];
+
+fun hide_password() {
+    entry.sprite.SetOpacity(0);
+    prompt.sprite.SetOpacity(0);
+    for (i = 0; bullets[i]; i++) bullets[i].SetOpacity(0);
+}
+
+fun display_password_callback(prompt_text, bullet_count) {
+    hide_password();
+    entry.sprite.SetOpacity(1);
+    prompt.image = Image.Text(prompt_text, 1, 1, 1);
+    prompt.sprite.SetImage(prompt.image);
+    prompt.sprite.SetPosition(center_x - prompt.image.GetWidth() / 2, entry.y - prompt.image.GetHeight() - 8, 20);
+    prompt.sprite.SetOpacity(1);
+    for (i = 0; i < bullet_count && i < 24; i++) {
+        if (!bullets[i]) bullets[i] = Sprite(bullet.image);
+        bullets[i].SetPosition(entry.x + 12 + i * 11, entry.y + entry.image.GetHeight() / 2 - bullet.image.GetHeight() / 2, 21);
+        bullets[i].SetOpacity(1);
+    }
+}
+Plymouth.SetDisplayPasswordFunction(display_password_callback);
+
+fun display_normal_callback() {
+    hide_password();
+}
+Plymouth.SetDisplayNormalFunction(display_normal_callback);
