@@ -68,9 +68,12 @@ fi
 [[ -f "$M/partition.conf" ]]  && sed -i 's/^\(\s*- name:\s*\)"endeavouros"/\1"LineOS"/' "$M/partition.conf"
 [[ -f "$M/zfs.conf" ]]        && sed -i 's/^poolName:.*/poolName: zplineos/' "$M/zfs.conf"
 if [[ -f "$M/packagechooser.conf" ]]; then
-    # KDE: LineOS ships its own Plasma defaults, do not install the EndeavourOS ones
+    # KDE: LineOS ships its own Plasma defaults, do not install the EndeavourOS ones.
+    # kgamma and plasma-x11-session are no longer in the Arch repositories:
+    # asking pacman for them made every online KDE install fail.
     sed -i -e 's/^\(\s*- \)eos-settings-plasma\s*$/\1fastfetch/' \
            -e '/^\s*- endeavouros-konsole-colors\s*$/d' \
+           -e '/^\s*- \(kgamma\|plasma-x11-session\)\s*$/d' \
            -e 's/EndeavourOS/LineOS/g' \
            -e 's#"/etc/calamares/de_images/endeavouros.png"#"/etc/calamares/branding/lineos/welcome.png"#' "$M/packagechooser.conf"
     rm -f "$C/de_images/endeavouros.png"
