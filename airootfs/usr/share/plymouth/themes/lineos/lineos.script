@@ -1,49 +1,225 @@
 # LineOS 1.0 Full Release (Cookie) boot animation
 # Copyright (c) Line Inc. All rights reserved. - https://lineinc.ro
 #
-# Pure black background, centred Line Inc. logo and a smooth white spinner
-# ring below it. Only the disk-encryption password prompt is ever shown.
+# On pure black:
+#   1. the green LineOS square fades in at the centre
+#   2. it glides to the left
+#   3. "LineOS" is revealed letter by letter to its right, then "1.0" below
+#   4. "1.0" and "LineOS" retract into the square, which glides back to the
+#      centre (logo only, no text)
+#   5. a white spinning ring fades in below the logo until boot finishes
+# On shutdown / reboot the intro is skipped (centred logo + ring at once).
+# The disk-encryption password prompt works at any moment.
+#
+# Images (generated, see README in this folder): logo.png, logo-glow.png,
+# letter0..5.png ("LineOS" split per letter, same canvas), version.png,
+# spinner.png, entry.png, bullet.png. All sizes follow the square size S.
 
 Window.SetBackgroundTopColor(0, 0, 0);
 Window.SetBackgroundBottomColor(0, 0, 0);
 
-center_x = Window.GetX() + Window.GetWidth() / 2;
-center_y = Window.GetY() + Window.GetHeight() / 2;
+# ---------------------------------------------------------------- layout ---
+screen_w = Window.GetWidth();
+screen_h = Window.GetHeight();
+center_x = Window.GetX() + screen_w / 2;
+center_y = Window.GetY() + screen_h / 2;
 
-# --- logo ---
-logo.image = Image("lineos-icon.png");
+S = Math.Int(screen_h * 0.233);          # square size: 23.3% of screen height
+if (S > screen_w * 0.18) S = Math.Int(screen_w * 0.18);   # narrow / portrait screens
+if (S < 48) S = 48;
+K = S / 480;                              # assets are drawn for S = 480
+
+LEFT_X   = center_x - 1.86 * S;           # square centre while the title shows
+TEXT_GAP = 0.312 * S;                     # square -> "LineOS"
+VER_GAP  = 0.259 * S;                     # square -> "1.0"
+
+# --------------------------------------------------------------- timeline --
+# seconds since the splash appeared (the reference video minus its 4.45 s
+# of leading black)
+T_FADE_IN      = 0.15;  D_FADE_IN    = 1.20;
+T_SLIDE_LEFT   = 2.55;  D_SLIDE      = 1.50;
+T_TITLE        = 7.55;  D_LETTER     = 0.40;  LETTER_STEP = 0.19;
+T_VERSION_IN   = 10.15; D_VERSION    = 0.40;
+T_VERSION_OUT  = 13.95;
+T_TITLE_OUT    = 15.55; D_TITLE_OUT  = 1.00;
+T_GLOW         = 15.95; D_GLOW       = 0.60;
+T_RETURN       = 16.75; D_RETURN     = 1.40;
+T_SPINNER      = 18.35; D_SPINNER    = 0.50;
+
+FPS = 50;                                 # Plymouth calls refresh 50 times/s
+
+# ---------------------------------------------------------------- helpers --
+fun clamp01(v) {
+    if (v < 0) return 0;
+    if (v > 1) return 1;
+    return v;
+}
+
+# progress 0..1 of an animation that starts at t0 and lasts d seconds
+fun progress(t, t0, d) {
+    return clamp01((t - t0) / d);
+}
+
+fun ease_in_out(p) {                      # cubic
+    if (p < 0.5) return 4 * p * p * p;
+    q = -2 * p + 2;
+    return 1 - q * q * q / 2;
+}
+
+fun ease_out(p) {
+    q = 1 - p;
+    return 1 - q * q * q;
+}
+
+fun ease_in(p) {
+    return p * p * p;
+}
+
+# ------------------------------------------------------------------ logo ---
+logo.image = Image("logo.png").Scale(S, S);
 logo.sprite = Sprite(logo.image);
-logo.sprite.SetX(center_x - logo.image.GetWidth() / 2);
-logo.sprite.SetY(center_y - logo.image.GetHeight() / 2 - 40);
-logo.sprite.SetZ(10);
+logo.sprite.SetZ(30);
+glow.image = Image("logo-glow.png").Scale(S, S);
+glow.sprite = Sprite(glow.image);
+glow.sprite.SetZ(31);
+glow.sprite.SetOpacity(0);
 
-# --- spinner ring (continuous 360 degree rotation) ---
-spinner.image = Image("spinner.png");
-spinner.sprite = Sprite(spinner.image);
-spinner.x = center_x - spinner.image.GetWidth() / 2;
-spinner.y = center_y + logo.image.GetHeight() / 2;
-spinner.sprite.SetPosition(spinner.x, spinner.y, 10);
-spinner.angle = 0;
+fun place_logo(cx, opacity) {
+    x = Math.Int(cx - S / 2);
+    y = Math.Int(center_y - S / 2);
+    logo.sprite.SetPosition(x, y, 30);
+    glow.sprite.SetPosition(x, y, 31);
+    logo.sprite.SetOpacity(opacity);
+}
 
+# ----------------------------------------------------------------- title ---
+# letters sit below the square (z 20) so they retract "into" it
+letters = [];
+for (i = 0; i < 6; i++) {
+    letter_img = Image("letter" + i + ".png");
+    letters[i] = Sprite(letter_img.Scale(Math.Int(letter_img.GetWidth() * K), Math.Int(letter_img.GetHeight() * K)));
+    letters[i].SetOpacity(0);
+}
+title_y = Math.Int(center_y - S / 2 + 0.018 * S);
+
+version_raw = Image("version.png");
+version.image = version_raw.Scale(Math.Int(version_raw.GetWidth() * K), Math.Int(version_raw.GetHeight() * K));
+version.sprite = Sprite(version.image);
+version.sprite.SetOpacity(0);
+version_y = Math.Int(center_y + S / 2 - 0.036 * S - version.image.GetHeight());
+
+# --------------------------------------------------------------- spinner ---
+SPIN_FRAMES = 60;                         # pre-rotated: no image work per frame
+spin_frames = [];
+spin_size = Math.Int(S * 0.28);
+spinner_raw = Image("spinner.png").Scale(spin_size, spin_size);
+for (i = 0; i < SPIN_FRAMES; i++)
+    spin_frames[i] = spinner_raw.Rotate(2 * Math.Pi * i / SPIN_FRAMES);
+spinner.sprite = Sprite(spin_frames[0]);
+spinner.x = Math.Int(center_x - spin_size / 2);
+spinner.y = Math.Int(center_y + S / 2 + 0.55 * S);
+spinner.sprite.SetPosition(spinner.x, spinner.y, 30);
+spinner.sprite.SetOpacity(0);
+spinner.frame = 0;
+
+# ----------------------------------------------------------------- state ---
+frame = 0;
+intro_done = 0;
+quitting = 0;
+
+mode = Plymouth.GetMode();
+if (mode == "shutdown" || mode == "reboot") {
+    # no intro when the computer goes down: logo + ring straight away
+    T_FADE_IN = 0; D_FADE_IN = 0.30;
+    T_SPINNER = 0.10;
+    intro_done = 1;
+}
+place_logo(center_x, 0);
+
+fun show_title(t) {
+    left_x = LEFT_X;
+    # retract: slide left by TEXT_GAP (to the square's edge) and fade out,
+    # right-most letter first
+    shift = 0;
+    if (t >= T_TITLE_OUT) shift = -TEXT_GAP * ease_in(progress(t, T_TITLE_OUT, D_TITLE_OUT));
+    text_x = Math.Int(left_x + S / 2 + TEXT_GAP + shift);
+    for (i = 0; i < 6; i++) {
+        a = ease_out(progress(t, T_TITLE + i * LETTER_STEP, D_LETTER));
+        if (t >= T_TITLE_OUT) {
+            out_start = T_TITLE_OUT + (5 - i) * 0.10;
+            a = a * (1 - progress(t, out_start, D_TITLE_OUT - 0.5));
+        }
+        letters[i].SetPosition(text_x, title_y, 20);
+        letters[i].SetOpacity(a);
+    }
+    v = progress(t, T_VERSION_IN, D_VERSION) * (1 - progress(t, T_VERSION_OUT, D_VERSION));
+    version.sprite.SetPosition(Math.Int(left_x + S / 2 + VER_GAP), version_y, 20);
+    version.sprite.SetOpacity(v);
+}
+
+fun hide_title() {
+    for (i = 0; i < 6; i++) letters[i].SetOpacity(0);
+    version.sprite.SetOpacity(0);
+    glow.sprite.SetOpacity(0);
+}
+
+# --------------------------------------------------------------- refresh ---
 fun refresh_callback() {
-    # refresh runs at 50 Hz: 0.12 rad per frame = ~1 turn per second
-    spinner.angle += 0.12;
-    if (spinner.angle >= 2 * Math.Pi) spinner.angle -= 2 * Math.Pi;
-    spinner.sprite.SetImage(spinner.image.Rotate(spinner.angle));
+    if (!global.quitting) animate();
+}
+
+fun animate() {
+    global.frame++;
+    t = global.frame / FPS;
+
+    logo_alpha = ease_out(progress(t, T_FADE_IN, D_FADE_IN));
+
+    if (global.intro_done) {
+        place_logo(center_x, logo_alpha);
+    } else {
+        # x position: centre -> left -> centre
+        cx = center_x;
+        if (t >= T_SLIDE_LEFT && t < T_RETURN)
+            cx = center_x + (LEFT_X - center_x) * ease_out(progress(t, T_SLIDE_LEFT, D_SLIDE));
+        if (t >= T_RETURN)
+            cx = LEFT_X + (center_x - LEFT_X) * ease_in_out(progress(t, T_RETURN, D_RETURN));
+        place_logo(cx, logo_alpha);
+
+        if (t >= T_TITLE && t < T_RETURN) show_title(t);
+
+        # short light pulse while the title retracts into the square
+        g = progress(t, T_GLOW, D_GLOW);
+        if (g > 0 && g < 1) glow.sprite.SetOpacity(0.45 * Math.Sin(Math.Pi * g));
+
+        if (t >= T_RETURN + D_RETURN) {
+            hide_title();
+            global.intro_done = 1;
+        }
+    }
+
+    if (t >= T_SPINNER) {
+        spinner.sprite.SetOpacity(progress(t, T_SPINNER, D_SPINNER));
+        global.spinner.frame++;
+        if (global.spinner.frame >= SPIN_FRAMES) global.spinner.frame = 0;
+        spinner.sprite.SetImage(spin_frames[global.spinner.frame]);
+    }
 }
 Plymouth.SetRefreshFunction(refresh_callback);
 
-# --- password prompt (only for encrypted disks) ---
+# ------------------------------------------------------- password prompt ---
 entry.image = Image("entry.png");
 bullet.image = Image("bullet.png");
 entry.sprite = Sprite(entry.image);
-entry.x = center_x - entry.image.GetWidth() / 2;
-entry.y = spinner.y + spinner.image.GetHeight() + 40;
-entry.sprite.SetPosition(entry.x, entry.y, 20);
+entry.x = Math.Int(center_x - entry.image.GetWidth() / 2);
+entry.y = Math.Int(spinner.y + spin_size + 0.35 * S);
+if (entry.y + entry.image.GetHeight() > Window.GetY() + screen_h - 10)
+    entry.y = Window.GetY() + screen_h - entry.image.GetHeight() - 10;
+entry.sprite.SetPosition(entry.x, entry.y, 40);
 entry.sprite.SetOpacity(0);
 prompt.sprite = Sprite();
 prompt.sprite.SetOpacity(0);
 bullets = [];
+MAX_BULLETS = Math.Int((entry.image.GetWidth() - 24) / 11);
 
 fun hide_password() {
     entry.sprite.SetOpacity(0);
@@ -56,11 +232,11 @@ fun display_password_callback(prompt_text, bullet_count) {
     entry.sprite.SetOpacity(1);
     prompt.image = Image.Text(prompt_text, 1, 1, 1);
     prompt.sprite.SetImage(prompt.image);
-    prompt.sprite.SetPosition(center_x - prompt.image.GetWidth() / 2, entry.y - prompt.image.GetHeight() - 8, 20);
+    prompt.sprite.SetPosition(Math.Int(center_x - prompt.image.GetWidth() / 2), entry.y - prompt.image.GetHeight() - 8, 40);
     prompt.sprite.SetOpacity(1);
-    for (i = 0; i < bullet_count && i < 24; i++) {
+    for (i = 0; i < bullet_count && i < MAX_BULLETS; i++) {
         if (!bullets[i]) bullets[i] = Sprite(bullet.image);
-        bullets[i].SetPosition(entry.x + 12 + i * 11, entry.y + entry.image.GetHeight() / 2 - bullet.image.GetHeight() / 2, 21);
+        bullets[i].SetPosition(entry.x + 12 + i * 11, entry.y + entry.image.GetHeight() / 2 - bullet.image.GetHeight() / 2, 41);
         bullets[i].SetOpacity(1);
     }
 }
@@ -70,3 +246,15 @@ fun display_normal_callback() {
     hide_password();
 }
 Plymouth.SetDisplayNormalFunction(display_normal_callback);
+
+# ------------------------------------------------------------------ quit ---
+# leave a black screen for the login manager / desktop instead of a frozen
+# half-finished frame
+fun quit_callback() {
+    global.quitting = 1;
+    hide_title();
+    hide_password();
+    logo.sprite.SetOpacity(0);
+    spinner.sprite.SetOpacity(0);
+}
+Plymouth.SetQuitFunction(quit_callback);
