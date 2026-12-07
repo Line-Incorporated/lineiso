@@ -2,6 +2,15 @@
 
 
 ---
+# LineOS 1.0 Full Release "Cookie" (2026) - Line Inc.
+* LineOS branding everywhere: os-release (kept by a pacman hook), boot menus, MOTD, issue, lsb-release
+* LineOS Plymouth boot animation, fastfetch with the Line Inc. logo
+* LineOS Welcome replaces the EndeavourOS welcome app; Calamares rebranded for LineOS
+* 12 official LineOS wallpapers, LineOS Plasma look and feel, Start button and login screen branding
+* Online installs receive the LineOS branding through Calamares shellprocess steps
+
+Older entries below are upstream history from EndeavourOS.
+
 # Triton changes - wayland transition (2026)
 * exchanging start x (.xinitrc) with .bash_profile to start plasma-wayland session now
 * Cleanup and change packages.x86_64

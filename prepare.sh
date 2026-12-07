@@ -29,8 +29,9 @@ get_pkg() {
     && sudo chown $USER:$USER "airootfs/root/packages/"*".pkg.tar"*
 }
 
-# replace this with your real LineOS package when available
-get_pkg "eos-settings-plasma"
+# LineOS ships its own Plasma defaults in airootfs (eos-settings-plasma is no longer used).
+# Example: get_pkg "<package>" to preinstall a repo package into the ISO.
+# get_pkg "<package>"
 
 # Build liveuser skel
 cd "airootfs/root/lineos-skel-liveuser"

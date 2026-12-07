@@ -24,12 +24,15 @@ if (panel.formFactor === "horizontal") {
 var kickoff = panel.addWidget("org.kde.plasma.kickoff")
 kickoff.currentConfigGroup = ["Shortcuts"]
 kickoff.writeConfig("global", "Alt+F1")
+// LineOS: Start button shows the Line Inc. logo
+kickoff.currentConfigGroup = ["General"]
+kickoff.writeConfig("icon", "lineos")
 
 panel.addWidget("org.kde.plasma.pager")
 
 let taskBar = panel.addWidget("org.kde.plasma.icontasks")
 taskBar.currentConfigGroup = ["General"]
-taskBar.writeConfig("launchers",["preferred://browser","preferred://filemanager","applications:org.kde.konsole.desktop","applications:eos-log-tool.desktop","applications:org.kde.spectacle.desktop","applications:calamares.desktop"])
+taskBar.writeConfig("launchers",["preferred://browser","preferred://filemanager","applications:org.kde.konsole.desktop","applications:org.kde.spectacle.desktop","applications:lineos-welcome.desktop"])
 
 panel.addWidget("org.kde.plasma.marginsseparator")
 
@@ -93,10 +96,15 @@ panel.addWidget("org.kde.plasma.digitalclock")
 panel.addWidget("org.kde.plasma.showdesktop")
 
 
-// LineOS: default live session wallpaper (all 12 official LineOS wallpapers
-// are selectable from /usr/share/wallpapers/LineOS)
+// LineOS: default wallpaper. The live session (liveuser) shows the build-dated
+// wallpaper, installed systems the clean original. All 12 official wallpapers
+// are selectable as "LineOS 01" .. "LineOS 12".
+var lineosWallpaper = "file:///usr/share/lineos/backgrounds/lineos-wallpaper-01.jpg";
+if (userDataPath().indexOf("/home/liveuser/") === 0) {
+    lineosWallpaper = "file:///usr/share/lineos/backgrounds/lineos-wallpaper.png";
+}
 desktops().forEach(function (desktop) {
     desktop.wallpaperPlugin = "org.kde.image";
     desktop.currentConfigGroup = ["Wallpaper", "org.kde.image", "General"];
-    desktop.writeConfig("Image", "file:///usr/share/lineos/backgrounds/lineos-wallpaper.png");
+    desktop.writeConfig("Image", lineosWallpaper);
 });
