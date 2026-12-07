@@ -52,6 +52,7 @@ xfsprogs
 ## Boot
 efibootmgr
 efitools
+plymouth
 
 # HARDWARE
 

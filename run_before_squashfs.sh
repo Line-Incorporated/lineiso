@@ -159,6 +159,9 @@ done
 echo "---> icon cache for the LineOS logo icons (Start button, distributor-logo) --->"
 command -v gtk-update-icon-cache >/dev/null && gtk-update-icon-cache -q -t -f "/usr/share/icons/hicolor"
 
+echo "---> Plymouth: verify LineOS boot animation is the default theme --->"
+plymouth-set-default-theme || true
+
 echo "---> install bash configs back into /etc/skel for offline install target --->"
 cp -af "/root/filebackups/"{".bashrc",".bash_profile"} "/etc/skel/"
 
