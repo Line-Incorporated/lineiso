@@ -90,5 +90,46 @@ if [[ -f "$M/grubcfg.conf" ]]; then
         sed -i '/^kernel_params:/a\  - "quiet"\n  - "splash"\n  - "loglevel=3"\n  - "rd.udev.log_level=3"\n  - "vt.global_cursor_default=0"' "$M/grubcfg.conf"
 fi
 
+# ---- 6. installer language: English unless the user picks another one -----
+# The welcome page asks a GeoIP service for the country and switches the
+# installer language to it (Romanian in Romania). The answer arrives a few
+# seconds after start-up, so it also overrode a language the user had
+# already picked. Without geoip the default is the live session's LANG
+# (en_US.UTF-8). The locale page keeps its geoip: it only guesses the time
+# zone and number/date formats; the system language follows the language
+# chosen on the welcome page.
+for conf in "$M/"welcome_*.conf; do
+    [[ -f "$conf" ]] || continue
+    python3 - "$conf" << 'PY'
+import re, sys
+path = sys.argv[1]
+text = open(path).read()
+# drop the top-level "geoip:" key together with its indented children
+new = re.sub(r"^geoip:[^\n]*\n(?:[ \t]+[^\n]*\n|[ \t]*\n)*", "", text, flags=re.M)
+open(path, "w").write(new)
+print("%s: geoip %s" % (path.rsplit("/", 1)[-1], "removed" if new != text else "not present"))
+PY
+done
+
+# ---- 7. upstream steps that point at EndeavourOS-only paths --------------
+# Offline: "Apply minor fixes" copied the wallpaper to
+# /usr/share/endeavouros/backgrounds/, which does not exist on LineOS, so
+# cp failed and Calamares aborted the installation. Copy the LineOS
+# wallpaper (without the live-ISO build date) to the LineOS path instead.
+if [[ -f "$M/shellprocess_fixes_offline.conf" ]]; then
+    sed -i 's#"cp /etc/calamares/files/endeavouros-wallpaper.png ${ROOT}/usr/share/endeavouros/backgrounds/endeavouros-wallpaper.png"#"-cp /etc/calamares/files/lineos-wallpaper.png ${ROOT}/usr/share/lineos/backgrounds/lineos-wallpaper.png"#' \
+        "$M/shellprocess_fixes_offline.conf"
+    if grep -q '/usr/share/endeavouros' "$M/shellprocess_fixes_offline.conf"; then
+        log "ERROR: shellprocess_fixes_offline.conf still points at /usr/share/endeavouros"
+        exit 1
+    fi
+fi
+# Online + Xfce: the wallpaper script defaults to the EndeavourOS wallpaper;
+# never let an Xfce wallpaper problem abort the installation.
+if [[ -f "$M/shellprocess_xfcewall.conf" ]]; then
+    sed -i -e 's#generate-xfce4-desktop-xml --detected#generate-xfce4-desktop-xml --wall=/usr/share/lineos/backgrounds/lineos-wallpaper.png --detected#' \
+           -e 's#^\(\s*- command: "\)\([^-]\)#\1-\2#' "$M/shellprocess_xfcewall.conf"
+fi
+
 log "branding: $(grep -h '^branding:' "$C/"settings*.conf | sort -u | tr '\n' ' ')"
 exit 0

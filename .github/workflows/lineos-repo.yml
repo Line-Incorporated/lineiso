@@ -1,0 +1,57 @@
+# Builds the LineOS packages (pkgbuilds/lineos-*) from airootfs/ and publishes
+# the [lineos] pacman repository on GitHub Pages:
+#   https://line-inc.github.io/lineiso/x86_64
+# Every push to main that changes airootfs/ or pkgbuilds/ makes a new version,
+# which installed LineOS systems receive with "sudo pacman -Syu" / "lineos-update".
+#
+# One-time setup: GitHub -> line-inc/lineiso -> Settings -> Pages ->
+# Build and deployment -> Source: "GitHub Actions".
+
+name: LineOS package repository
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "airootfs/**"
+      - "pkgbuilds/**"
+      - ".github/workflows/lineos-repo.yml"
+      - ".github/scripts/build-lineos-repo.sh"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: lineos-repo
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # full history: the package version counts commits
+
+      - name: Build packages and repository (Arch Linux container)
+        run: |
+          docker run --rm -v "$PWD:/src:ro" -v "$PWD/_site:/site" archlinux:base-devel \
+            bash /src/.github/scripts/build-lineos-repo.sh /src /site
+          sudo chown -R "$(id -u):$(id -g)" _site
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

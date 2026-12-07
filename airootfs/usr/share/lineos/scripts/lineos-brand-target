@@ -19,7 +19,8 @@ fi
 
 paths=(
     /usr/bin/lineos-branding
-    /usr/local/bin/lineos-welcome
+    /usr/bin/lineos-welcome
+    /usr/bin/lineos-update
     /usr/share/applications/lineos-welcome.desktop
     /usr/share/libalpm/hooks/zz-lineos-branding.hook
     /usr/lib/lineos-release
@@ -57,7 +58,7 @@ for pattern in "${paths[@]}"; do
     done
 done
 
-chmod 755 "$ROOT/usr/bin/lineos-branding" "$ROOT/usr/local/bin/lineos-welcome" 2>/dev/null
+chmod 755 "$ROOT/usr/bin/lineos-branding" "$ROOT/usr/bin/lineos-welcome" "$ROOT/usr/bin/lineos-update" 2>/dev/null
 chroot "$ROOT" /usr/bin/lineos-branding || log "WARNING: lineos-branding failed in target"
 log "LineOS branding copied to $ROOT"
 exit 0

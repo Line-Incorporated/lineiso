@@ -43,7 +43,7 @@ cd "/root"
 
 echo "---> Init & Populate keys --->"
 pacman-key --init
-pacman-key --populate archlinux
+pacman-key --populate archlinux endeavouros
 echo "---> generating actual ranked mirrorlist to fetch packages for offline install---> "
 cp -a "/etc/pacman.d/mirrorlist" "/etc/pacman.d/mirrorlist-from-package"
 mkdir -p "/etc/pacman.d/"
@@ -66,6 +66,14 @@ else
 fi
 
 echo "---> generate mirrorlist done ---> "
+
+echo "---> LineOS [lineos] repository reachable? --->"
+if curl -fsS --max-time 30 -o /dev/null "https://line-inc.github.io/lineiso/x86_64/lineos.db"; then
+    echo "[lineos] repository is online"
+else
+    echo "WARNING: [lineos] repository not reachable, disabled for the rest of the build (kept in the ISO)"
+    sed -i '/^\[lineos\]\$/,/^Server = /s/^/#LINEOS-BUILD-OFF /' "/etc/pacman.conf"
+fi
 pacman -Syy
 echo "---> updating package db done ---> "
 
@@ -135,7 +143,10 @@ echo "end of content of /root/packages. <---"
 
 if compgen -G "/root/packages/*.pkg.tar.zst" >/dev/null; then
     pacman -Sy
-    pacman -U --noconfirm --needed -- "/root/packages/"*".pkg.tar.zst"
+    # --overwrite: the lineos-* packages take ownership of their files, which
+    # mkarchiso already copied from airootfs/ (identical content)
+    pacman -U --noconfirm --needed --overwrite '*' -- "/root/packages/"*".pkg.tar.zst"
+    pacman -Q lineos-branding lineos-welcome
 else
     echo "--> no local packages to install"
 fi
@@ -201,6 +212,8 @@ echo "---> Clean pacman log and package cache --->"
 rm "/var/log/pacman.log"
 # pacman -Scc seem to fail so:
 rm -rf "/var/cache/pacman/pkg/"
+echo "---> re-enable [lineos] in pacman.conf if it was disabled for the build --->"
+sed -i 's/^#LINEOS-BUILD-OFF //' "/etc/pacman.conf"
 echo "---> remove ranked mirrorlist, used for fetching offline packages replacing it with original from package --->"
 mv "/etc/pacman.d/mirrorlist-from-package" "/etc/pacman.d/mirrorlist"
 

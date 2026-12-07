@@ -1,0 +1,56 @@
+# LineOS - Copyright (c) Line Inc. All rights reserved. - https://lineinc.ro
+#
+# LineOS branding for installed systems. The files come straight from the
+# ISO's airootfs/, so the ISO and the [lineos] repository ship the same thing.
+# Version: set LINEOS_PKGVER (pkgbuilds/lineos-version prints it); every
+# commit that touches airootfs/ or pkgbuilds/ gives a higher version, so
+# users receive it with "sudo pacman -Syu" / "lineos-update".
+
+pkgname=lineos-branding
+pkgver=${LINEOS_PKGVER:-1.0}
+pkgrel=1
+pkgdesc="LineOS branding: os-release, wallpapers, icons, Plasma look and feel, login screen, boot animation"
+arch=('any')
+url="https://lineinc.ro"
+license=('LicenseRef-LineInc')
+depends=('bash')
+optdepends=('plymouth: LineOS boot animation'
+            'fastfetch: system info with the Line Inc. logo')
+install=lineos-branding.install
+
+# files and folders of airootfs/ that belong to an installed LineOS
+_files=(
+    usr/bin/lineos-branding
+    usr/share/libalpm/hooks/zz-lineos-branding.hook
+    usr/share/lineos/backgrounds
+    usr/share/lineos/fastfetch
+    usr/share/lineos/lineos-icon.png
+    usr/share/lineos/grub-background.png
+    usr/share/wallpapers
+    usr/share/plasma/look-and-feel/com.lineos.breezedark.desktop
+    usr/share/icons/hicolor
+    usr/share/pixmaps
+    usr/share/plymouth/themes/lineos
+    etc/xdg/kdeglobals
+    etc/xdg/fastfetch
+    etc/plasmalogin.conf.d/10-lineos.conf
+    etc/firefox/policies/policies.json
+    etc/skel/.config/autostart/welcome.desktop
+    etc/skel/.config/autostart/wallpaper-once.desktop
+)
+# not packaged: etc/plymouth/plymouthd.conf belongs to the plymouth package;
+# the .install script selects the LineOS theme instead.
+
+package() {
+    local src="$startdir/../../airootfs" f
+    cd "$src"
+    for f in "${_files[@]}"; do
+        [[ -e $f ]] || { echo "missing airootfs/$f" >&2; return 1; }
+        cp -a --no-preserve=ownership --parents "$f" "$pkgdir/"
+    done
+    # fastfetch config for new users
+    install -Dm644 etc/xdg/fastfetch/config.jsonc "$pkgdir/etc/skel/.config/fastfetch/config.jsonc"
+    chmod 755 "$pkgdir/usr/bin/lineos-branding"
+    find "$pkgdir" -type d -exec chmod 755 {} +
+    find "$pkgdir" -type f ! -path "*/usr/bin/*" -exec chmod 644 {} +
+}

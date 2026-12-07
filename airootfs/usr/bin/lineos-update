@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+#
+# LineOS - Copyright (c) Line Inc. All rights reserved. - https://lineinc.ro
+#
+# lineos-update: update the whole system in one go:
+#   - LineOS updates from the [lineos] repository (features, fixes, branding)
+#   - Arch Linux and EndeavourOS package updates
+#   - AUR packages, when yay is installed (and not run as root)
+# Extra arguments are passed on to pacman / yay, e.g. "lineos-update --noconfirm".
+
+set -o pipefail
+REPO_URL='https://line-inc.github.io/lineiso/$arch'
+
+echo "==> LineOS update"
+
+# Older LineOS installs were made before the [lineos] repository existed:
+# add it once so they receive LineOS updates too.
+if ! grep -q '^\[lineos\]' /etc/pacman.conf; then
+    echo "==> Adding the LineOS repository to /etc/pacman.conf"
+    sudo cp -a /etc/pacman.conf /etc/pacman.conf.before-lineos-repo
+    sudo python3 - "$REPO_URL" << 'PY'
+import re, sys
+url = sys.argv[1]
+path = "/etc/pacman.conf"
+text = open(path).read()
+section = "[lineos]\nSigLevel = Optional TrustAll\nServer = %s\n\n" % url
+# put [lineos] before the first repository so LineOS packages take priority
+m = re.search(r"^\[(?!options\])[^\]]+\]", text, flags=re.M)
+text = text[:m.start()] + section + text[m.start():] if m else text + "\n" + section
+open(path, "w").write(text)
+PY
+fi
+
+if [[ $EUID -ne 0 ]] && command -v yay >/dev/null; then
+    yay -Syu "$@"
+else
+    sudo pacman -Syu "$@"
+fi
+# make sure the LineOS packages are installed (first update of an older install)
+for pkg in lineos-branding lineos-welcome; do
+    pacman -Q "$pkg" >/dev/null 2>&1 || sudo pacman -S --needed --overwrite '*' "$@" "$pkg"
+done
+echo "==> LineOS is up to date."

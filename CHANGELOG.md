@@ -8,6 +8,8 @@
 * LineOS Welcome replaces the EndeavourOS welcome app; Calamares rebranded for LineOS
 * 12 official LineOS wallpapers, LineOS Plasma look and feel, Start button and login screen branding
 * Online installs receive the LineOS branding through Calamares shellprocess steps
+* Calamares fix: offline installs no longer abort at "Apply minor fixes" (wallpaper was copied to a missing EndeavourOS folder)
+* Calamares fix: the installer starts in English and keeps the language the user picks (no more GeoIP switch to the local language)
 
 Older entries below are upstream history from EndeavourOS.
 

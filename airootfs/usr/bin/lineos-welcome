@@ -52,6 +52,10 @@ update_mirrors_and_keyrings() {
     '
 }
 
+update_lineos() {
+    run_in_terminal "Update LineOS" 'lineos-update'
+}
+
 open_support() {
     xdg-open "$URL" >/dev/null 2>&1 &
 }
@@ -108,12 +112,18 @@ install_lineos() {
         sudo bash "$HOME/user-commands-before.bash" "$mode" >> "$INSTALL_LOG" 2>&1
     fi
 
-    echo "## Starting Calamares" >> "$INSTALL_LOG"
+    # Calamares runs as root; kdesu/pkexec do not reliably keep the session
+    # language, so pass it on (the installer starts in English by default;
+    # another language can be picked on its first page).
+    local lang="${LANG:-en_US.UTF-8}"
+    echo "## Starting Calamares (LANG=$lang)" >> "$INSTALL_LOG"
     local kdesu=/usr/lib/kf6/kdesu
     if [[ -x $kdesu ]] && [[ "${XDG_CURRENT_DESKTOP,,}" == *kde* ]]; then
-        "$kdesu" -t -c "calamares -D8" >> "$INSTALL_LOG" 2>&1 &
+        "$kdesu" -t -c "env LANG=$lang LANGUAGE= LC_ALL= calamares -D8" >> "$INSTALL_LOG" 2>&1 &
     else
-        pkexec calamares -D8 >> "$INSTALL_LOG" 2>&1 &
+        pkexec env LANG="$lang" LANGUAGE= LC_ALL= DISPLAY="$DISPLAY" XAUTHORITY="$XAUTHORITY" \
+            WAYLAND_DISPLAY="$WAYLAND_DISPLAY" XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" \
+            calamares -D8 >> "$INSTALL_LOG" 2>&1 &
     fi
     exit 0
 }
@@ -131,6 +141,7 @@ main_window() {
     while true; do
         local buttons=()
         is_live && buttons+=(--button="Install LineOS!system-software-install!Install LineOS (online or offline)":10)
+        is_live || buttons+=(--button="Update LineOS!system-software-update!Get the latest LineOS, Arch and app updates":40)
         buttons+=(--button="Update Mirrors &amp; Keyrings!view-refresh!Rank fast mirrors and refresh the package keyrings":20)
         buttons+=(--button="Support &amp; Docs!help-browser!Open $URL":30)
         buttons+=(--button="Close!window-close":1)
@@ -142,6 +153,7 @@ main_window() {
             10) install_lineos ;;
             20) update_mirrors_and_keyrings ;;
             30) open_support ;;
+            40) update_lineos ;;
             *)  break ;;
         esac
     done

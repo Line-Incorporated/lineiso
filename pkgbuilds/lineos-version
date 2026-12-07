@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Prints the version of the LineOS packages: 1.0.r<number of commits that
+# changed airootfs/ or pkgbuilds/>. It only goes up, so every pushed change
+# reaches users as an update. Needs the full git history.
+cd "$(dirname "$0")/.." || exit 1
+n=$(git rev-list --count HEAD -- airootfs pkgbuilds 2>/dev/null) || n=0
+echo "1.0.r${n:-0}"

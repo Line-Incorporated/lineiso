@@ -226,7 +226,6 @@ kdeconnect
 kdegraphics-thumbnailers
 kdenetwork-filesharing
 kdeplasma-addons
-kgamma
 kimageformats
 kinfocenter
 kio-admin
@@ -236,7 +235,6 @@ konsole
 kscreen
 kwallet-pam
 kwayland-integration
-kwin-x11
 libappindicator
 okular
 plasma-browser-integration
@@ -246,7 +244,6 @@ plasma-keyboard
 plasma-login-manager
 plasma-nm
 plasma-pa
-plasma-x11-session
 plasma-systemmonitor
 plasma-workspace
 powerdevil
@@ -284,6 +281,7 @@ yay
 paru
 
 ## Calamares installer
-calamares
+# calamares: no longer in the EndeavourOS repo; prepare.sh builds it from
+# pkgbuilds/calamares and the ISO installs it from airootfs/root/packages/
 ckbcomp
 

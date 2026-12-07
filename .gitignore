@@ -1,3 +1,8 @@
 work/
 out/
 airootfs/root/lineos-skel-liveuser/pkg/
+pkgbuilds/*/src/
+pkgbuilds/*/pkg/
+pkgbuilds/*/*.tar.gz
+pkgbuilds/*/*.pkg.tar.zst
+airootfs/root/packages/*.pkg.tar.zst
