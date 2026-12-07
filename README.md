@@ -5,7 +5,7 @@ Repository for the LineOS installer ISO, and also naturally, LineOS itself.
 LineOS is developed by **Line Inc.**
 
 - Website, support and documentation: https://lineinc.ro
-- Source: https://github.com/Line-Incorporated/lineiso
+- Source: https://github.com/line-inc/lineiso
 
 ## LineOS 1.0 Full Release (Cookie)
 
