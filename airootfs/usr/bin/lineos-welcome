@@ -15,6 +15,11 @@ readonly ICON="/usr/share/pixmaps/lineos-icon.png"
 readonly CALAMARES_DIR="/etc/calamares"
 readonly INSTALL_LOG="$HOME/lineos-install.log"     # copied to the target by Calamares (shellprocess@copyfiles)
 
+# On Wayland, KDE takes the window/taskbar icon from the app id, not from
+# --window-icon: run every yad window as "lineos-welcome" so it matches
+# lineos-welcome.desktop (Icon=lineos) instead of showing the yad icon.
+yad() { command yad --name=lineos-welcome "$@"; }
+
 is_live() { [[ -d /run/archiso ]] && [[ "$(id -un)" == "liveuser" ]]; }
 
 die() {
