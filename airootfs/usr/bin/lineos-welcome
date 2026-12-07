@@ -147,6 +147,7 @@ main_window() {
         local buttons=()
         is_live && buttons+=(--button="Install LineOS!system-software-install!Install LineOS (online or offline)":10)
         is_live || buttons+=(--button="Update LineOS!system-software-update!Get the latest LineOS, Arch and app updates":40)
+        is_live || buttons+=(--button="Boot Animation!preferences-desktop-theme!Choose the LineOS 1.0 animation or the logo with the spinner":50)
         buttons+=(--button="Update Mirrors &amp; Keyrings!view-refresh!Rank fast mirrors and refresh the package keyrings":20)
         buttons+=(--button="Support &amp; Docs!help-browser!Open $URL":30)
         buttons+=(--button="Close!window-close":1)
@@ -159,6 +160,7 @@ main_window() {
             20) update_mirrors_and_keyrings ;;
             30) open_support ;;
             40) update_lineos ;;
+            50) lineos-boot-animation & ;;
             *)  break ;;
         esac
     done
@@ -171,10 +173,15 @@ case "$1" in
         install_lineos
         ;;
     --autostart)
+        # Installed system: only at the first login after the installation.
+        # The autostart entry is then removed, so it can never come back
+        # (LineOS Welcome stays in the application menu).
         if ! is_live; then
-            marker="${XDG_CONFIG_HOME:-$HOME/.config}/lineos-welcome.done"
+            config="${XDG_CONFIG_HOME:-$HOME/.config}"
+            marker="$config/lineos-welcome.done"
+            rm -f "$config/autostart/lineos-welcome.desktop"
             [[ -e "$marker" ]] && exit 0
-            mkdir -p "${marker%/*}" && touch "$marker"
+            mkdir -p "$config" && touch "$marker"
         fi
         main_window
         ;;

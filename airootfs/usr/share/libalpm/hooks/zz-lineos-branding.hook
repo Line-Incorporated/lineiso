@@ -7,8 +7,10 @@ Type = Package
 Target = filesystem
 Target = lsb-release
 Target = eos-hooks
+Target = endeavouros-branding
+Target = breeze
 
 [Action]
-Description = Applying LineOS branding (os-release, lsb-release, issue)...
+Description = Applying LineOS branding (os-release, logos, wallpapers)...
 When = PostTransaction
 Exec = /usr/bin/lineos-branding

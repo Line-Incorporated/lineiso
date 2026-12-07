@@ -1,19 +1,25 @@
-_theme_dir=/usr/share/plymouth/themes/lineos
 _stamp=/var/lib/lineos/plymouth-theme.sha256
 
+# everything that ends up in the initramfs for the boot animation
 _theme_sum() {
-    find "$_theme_dir" -type f -print0 2>/dev/null | sort -z | xargs -0 sha256sum 2>/dev/null | sha256sum | cut -d' ' -f1
+    { find /usr/share/plymouth/themes/lineos /usr/share/plymouth/themes/lineos-spinner -type f -print0 2>/dev/null | sort -z | xargs -0 sha256sum 2>/dev/null
+      cat /etc/dracut.conf.d/lineos-boot-animation.conf /etc/plymouth/plymouthd.conf 2>/dev/null
+    } | sha256sum | cut -d' ' -f1
 }
 
 _apply() {
     /usr/bin/lineos-branding || true
     command -v plymouth-set-default-theme >/dev/null 2>&1 || return 0
-    if [ "$(plymouth-set-default-theme 2>/dev/null)" != lineos ]; then
-        plymouth-set-default-theme lineos || true
-    fi
 
-    # The boot animation is copied into the initramfs: rebuild it when the
-    # LineOS theme changed, so updated animations show at the next boot.
+    # keep the user's choice (lineos-boot-animation); anything else -> LineOS
+    case "$(plymouth-set-default-theme 2>/dev/null)" in
+        lineos|lineos-spinner) ;;
+        *) plymouth-set-default-theme lineos || true ;;
+    esac
+    # graphics driver in the initramfs + quiet boot options (installed systems)
+    /usr/bin/lineos-boot-animation --setup || true
+
+    # The boot animation is copied into the initramfs: rebuild it when it changed
     local sum old
     sum="$(_theme_sum)"
     old="$(cat "$_stamp" 2>/dev/null)"

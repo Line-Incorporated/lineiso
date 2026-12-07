@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+#
+# LineOS boot animation - Copyright (c) Line Inc. All rights reserved.
+# https://lineinc.ro
+#
+# Runs before plymouth-quit.service (the login screen waits for it): with the
+# full "LineOS 1.0" animation selected, let the intro finish before the login
+# screen appears. Fast computers boot in a few seconds, which would cut the
+# ~18 s intro short. Computers that are already slower get no extra delay, and
+# the simple "logo and spinner" animation never waits.
+
+INTRO=23     # the intro takes 18.4 s at 50 frames/s (lineos.script); slower
+             # graphics draw fewer frames per second, so leave some slack
+
+theme=$(sed -n 's/^Theme=//p' /etc/plymouth/plymouthd.conf 2>/dev/null | tail -1)
+[[ $theme == lineos ]] || exit 0
+plymouth --ping 2>/dev/null || exit 0     # no splash on screen (e.g. text boot)
+
+# the splash appears about 1 s after the initramfs starts (seconds since power-on)
+initrd=$(systemctl show -p InitRDTimestampMonotonic --value 2>/dev/null)
+[[ $initrd =~ ^[0-9]+$ ]] && (( initrd > 0 )) || initrd=1500000
+up=$(cut -d' ' -f1 /proc/uptime)
+wait=$(awk -v u="$up" -v i="$initrd" -v d="$INTRO" 'BEGIN { w = i / 1000000 + 1.0 + d - u; if (w > 0 && w < 30) printf "%.2f", w; else print 0 }')
+[[ $wait != 0 ]] && sleep "$wait"
+exit 0

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Boot Animation
+GenericName=LineOS boot animation
+Comment=Choose the LineOS 1.0 animation or only the logo with the spinner at startup
+Exec=lineos-boot-animation
+Icon=lineos
+Terminal=false
+Categories=Settings;System;
+Keywords=plymouth;boot;splash;animation;startup;LineOS;

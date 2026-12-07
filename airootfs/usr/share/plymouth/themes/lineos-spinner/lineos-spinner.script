@@ -1,0 +1,126 @@
+# LineOS 1.0 Full Release (Cookie) boot animation - simple version
+# Copyright (c) Line Inc. All rights reserved. - https://lineinc.ro
+#
+# The centred LineOS square fades in with the white spinning ring below it,
+# without the intro animation (choose it with "lineos-boot-animation").
+# The disk-encryption password prompt works at any moment.
+
+Window.SetBackgroundTopColor(0, 0, 0);
+Window.SetBackgroundBottomColor(0, 0, 0);
+
+screen_w = Window.GetWidth();
+screen_h = Window.GetHeight();
+center_x = Window.GetX() + screen_w / 2;
+center_y = Window.GetY() + screen_h / 2;
+
+S = Math.Int(screen_h * 0.233);
+if (S > screen_w * 0.18) S = Math.Int(screen_w * 0.18);
+if (S < 48) S = 48;
+
+D_FADE_IN = 0.30;
+T_SPINNER = 0.10;  D_SPINNER = 0.50;
+FPS = 50;
+
+fun clamp01(v) {
+    if (v < 0) return 0;
+    if (v > 1) return 1;
+    return v;
+}
+fun progress(t, t0, d) {
+    return clamp01((t - t0) / d);
+}
+
+logo.image = Image("logo.png").Scale(S, S);
+logo.sprite = Sprite(logo.image);
+logo.sprite.SetPosition(Math.Int(center_x - S / 2), Math.Int(center_y - S / 2), 30);
+logo.sprite.SetOpacity(0);
+
+# --------------------------------------------------------------- spinner ---
+SPIN_FRAMES = 60;                         # pre-rotated: no image work per frame
+spin_frames = [];
+spin_size = Math.Int(S * 0.28);
+spinner_raw = Image("spinner.png").Scale(spin_size, spin_size);
+for (i = 0; i < SPIN_FRAMES; i++)
+    spin_frames[i] = spinner_raw.Rotate(2 * Math.Pi * i / SPIN_FRAMES);
+spinner.sprite = Sprite(spin_frames[0]);
+spinner.x = Math.Int(center_x - spin_size / 2);
+spinner.y = Math.Int(center_y + S / 2 + 0.55 * S);
+spinner.sprite.SetPosition(spinner.x, spinner.y, 30);
+spinner.sprite.SetOpacity(0);
+spinner.frame = 0;
+
+frame = 0;
+quitting = 0;
+
+fun hide_title() {
+}
+
+fun refresh_callback() {
+    if (!global.quitting) animate();
+}
+
+fun animate() {
+    global.frame++;
+    t = global.frame / FPS;
+    logo.sprite.SetOpacity(progress(t, 0, D_FADE_IN));
+    if (t >= T_SPINNER) {
+        spinner.sprite.SetOpacity(progress(t, T_SPINNER, D_SPINNER));
+        global.spinner.frame++;
+        if (global.spinner.frame >= SPIN_FRAMES) global.spinner.frame = 0;
+        spinner.sprite.SetImage(spin_frames[global.spinner.frame]);
+    }
+}
+Plymouth.SetRefreshFunction(refresh_callback);
+
+# ------------------------------------------------------- password prompt ---
+entry.image = Image("entry.png");
+bullet.image = Image("bullet.png");
+entry.sprite = Sprite(entry.image);
+entry.x = Math.Int(center_x - entry.image.GetWidth() / 2);
+entry.y = Math.Int(spinner.y + spin_size + 0.35 * S);
+if (entry.y + entry.image.GetHeight() > Window.GetY() + screen_h - 10)
+    entry.y = Window.GetY() + screen_h - entry.image.GetHeight() - 10;
+entry.sprite.SetPosition(entry.x, entry.y, 40);
+entry.sprite.SetOpacity(0);
+prompt.sprite = Sprite();
+prompt.sprite.SetOpacity(0);
+bullets = [];
+MAX_BULLETS = Math.Int((entry.image.GetWidth() - 24) / 11);
+
+fun hide_password() {
+    entry.sprite.SetOpacity(0);
+    prompt.sprite.SetOpacity(0);
+    for (i = 0; bullets[i]; i++) bullets[i].SetOpacity(0);
+}
+
+fun display_password_callback(prompt_text, bullet_count) {
+    hide_password();
+    entry.sprite.SetOpacity(1);
+    prompt.image = Image.Text(prompt_text, 1, 1, 1);
+    prompt.sprite.SetImage(prompt.image);
+    prompt.sprite.SetPosition(Math.Int(center_x - prompt.image.GetWidth() / 2), entry.y - prompt.image.GetHeight() - 8, 40);
+    prompt.sprite.SetOpacity(1);
+    for (i = 0; i < bullet_count && i < MAX_BULLETS; i++) {
+        if (!bullets[i]) bullets[i] = Sprite(bullet.image);
+        bullets[i].SetPosition(entry.x + 12 + i * 11, entry.y + entry.image.GetHeight() / 2 - bullet.image.GetHeight() / 2, 41);
+        bullets[i].SetOpacity(1);
+    }
+}
+Plymouth.SetDisplayPasswordFunction(display_password_callback);
+
+fun display_normal_callback() {
+    hide_password();
+}
+Plymouth.SetDisplayNormalFunction(display_normal_callback);
+
+# ------------------------------------------------------------------ quit ---
+# leave a black screen for the login manager / desktop instead of a frozen
+# half-finished frame
+fun quit_callback() {
+    global.quitting = 1;
+    hide_title();
+    hide_password();
+    logo.sprite.SetOpacity(0);
+    spinner.sprite.SetOpacity(0);
+}
+Plymouth.SetQuitFunction(quit_callback);

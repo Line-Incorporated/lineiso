@@ -1,0 +1,4 @@
+# LineOS (Line Inc. - https://lineinc.ro): do not reopen small tool windows
+# (LineOS Welcome, Boot Animation, ... are yad windows) when logging in again.
+[General]
+excludeApps=yad

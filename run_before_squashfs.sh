@@ -187,10 +187,13 @@ install -Dm644 "/etc/xdg/fastfetch/config.jsonc" "/etc/skel/.config/fastfetch/co
 
 echo "---> Calamares: LineOS installer branding --->"
 /usr/share/lineos/scripts/lineos-calamares-branding
-rm -rf "/usr/share/lineos/calamares-branding" "/usr/share/lineos/calamares-modules" "/usr/share/lineos/scripts/lineos-calamares-branding"
+rm -rf "/usr/share/lineos/calamares-branding" "/usr/share/lineos/calamares-modules" "/usr/share/lineos/calamares-de-images" "/usr/share/lineos/scripts/lineos-calamares-branding"
 
 echo "---> Plymouth: verify LineOS boot animation is the default theme --->"
 plymouth-set-default-theme || true
+# the package's install script wrote the build machine's graphics drivers here;
+# the installer writes the real computer's drivers (shellprocess@lineos_bootanim)
+rm -f "/etc/dracut.conf.d/lineos-boot-animation.conf"
 
 echo "---> install bash configs back into /etc/skel for offline install target --->"
 cp -af "/root/filebackups/"{".bashrc",".bash_profile"} "/etc/skel/"
