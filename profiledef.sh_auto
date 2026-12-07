@@ -26,6 +26,8 @@ file_permissions=(
   ["/usr/bin/broadcom-wl_detect.sh"]="0:0:755"
   ["/usr/bin/broadcom-wl_enable.sh"]="0:0:755"
   ["/usr/bin/lineos-branding"]="0:0:755"
+  ["/usr/local/bin/lineos-welcome"]="0:0:755"
   ["/usr/bin/hide-nvidia"]="0:0:755"
+  ["/usr/share/lineos/scripts/"]="0:0:755"
 
 )

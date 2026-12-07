@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+#
+# LineOS - Copyright (c) Line Inc. All rights reserved. - https://lineinc.ro
+#
+# Called by Calamares (shellprocess@lineos_base, online installs only):
+#   lineos-brand-target base <target root>
+# Online installs pacstrap a fresh system instead of unpacking the live ISO,
+# so the LineOS branding files are copied over from the live system here.
+# Never fails the installation: problems are only logged.
+
+mode="$1"
+ROOT="$2"
+log() { echo "[lineos-brand-target] $*"; }
+
+if [[ "$mode" != base ]] || [[ -z "$ROOT" ]] || [[ "$ROOT" == / ]] || [[ ! -d "$ROOT" ]]; then
+    log "usage: lineos-brand-target base <target root> (got: '$mode' '$ROOT')"
+    exit 0
+fi
+
+paths=(
+    /usr/bin/lineos-branding
+    /usr/local/bin/lineos-welcome
+    /usr/share/applications/lineos-welcome.desktop
+    /usr/share/libalpm/hooks/zz-lineos-branding.hook
+    /usr/lib/lineos-release
+    /usr/share/lineos/backgrounds
+    /usr/share/lineos/fastfetch
+    /usr/share/lineos/lineos-icon.png
+    /usr/share/lineos/grub-background.png
+    /usr/share/wallpapers/LineOS-*
+    /usr/share/plasma/look-and-feel/com.lineos.breezedark.desktop
+    /usr/share/icons/hicolor/*/apps/lineos.png
+    /usr/share/icons/hicolor/*/apps/lineos-icon.png
+    /usr/share/icons/hicolor/*/apps/start-here-kde.png
+    /usr/share/icons/hicolor/*/apps/distributor-logo.png
+    /usr/share/pixmaps/lineos.png
+    /usr/share/pixmaps/lineos-icon.png
+    /usr/share/plymouth/themes/lineos
+    /etc/plymouth/plymouthd.conf
+    /etc/xdg/kdeglobals
+    /etc/xdg/fastfetch
+    /etc/plasmalogin.conf.d/10-lineos.conf
+    /etc/firefox/policies/policies.json
+    /etc/skel/.config/fastfetch
+    /etc/skel/.config/autostart/lineos-welcome.desktop
+    /etc/skel/.config/autostart/welcome.desktop
+    /etc/skel/.config/autostart/wallpaper-once.desktop
+)
+
+for pattern in "${paths[@]}"; do
+    for path in $pattern; do
+        if [[ -e "$path" ]] || [[ -L "$path" ]]; then
+            cp -a --parents "$path" "$ROOT/" || log "WARNING: could not copy $path"
+        else
+            log "WARNING: $path not found on the live system"
+        fi
+    done
+done
+
+chmod 755 "$ROOT/usr/bin/lineos-branding" "$ROOT/usr/local/bin/lineos-welcome" 2>/dev/null
+chroot "$ROOT" /usr/bin/lineos-branding || log "WARNING: lineos-branding failed in target"
+log "LineOS branding copied to $ROOT"
+exit 0

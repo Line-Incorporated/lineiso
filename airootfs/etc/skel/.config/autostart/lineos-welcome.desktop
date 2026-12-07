@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=LineOS Welcome
+Comment=LineOS Welcome by Line Inc.
+Exec=lineos-welcome --autostart
+TryExec=lineos-welcome
+Icon=lineos
+Terminal=false
+X-GNOME-Autostart-enabled=true
+X-KDE-autostart-after=panel

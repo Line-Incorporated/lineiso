@@ -149,6 +149,7 @@ wget
 xdg-user-dirs
 xdg-utils
 xz
+yad
 
 ## Network
 bind
@@ -272,22 +273,18 @@ ttf-dejavu
 ttf-liberation
 ttf-opensans
 
-# ENDEAVOUROS REPO
+# ENDEAVOUROS REPO (upstream packages LineOS is built on)
 
 ## General
-eos-apps-info
 eos-hooks
-eos-log-tool
 eos-packagelist
-eos-quickstart
 eos-rankmirrors
 rate-mirrors
 reflector-simple
-welcome
 yay
 paru
 
-## Calamares EndeavourOS
+## Calamares installer
 calamares
 ckbcomp
 

@@ -1,15 +1,15 @@
 [Desktop Entry]
 Type=Application
 Version=1.0
-Name=Install System
+Name=Install LineOS
 GenericName=System Installer
-Comment=Calamares — System Installer
+Comment=Install LineOS 1.0 Full Release (Cookie)
 Keywords=calamares;system;installer;
-TryExec=eos-welcome
-Exec=eos-welcome
+TryExec=lineos-welcome
+Exec=lineos-welcome --install
 
 Categories=Qt;System;
-Icon=calamares
+Icon=lineos
 Terminal=false
 SingleMainWindow=true
 StartupNotify=true
