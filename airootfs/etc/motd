@@ -1,13 +1,10 @@
-This ISO is built for LineOS by Line Inc., a Linux distribution based on Arch Linux.
+This ISO is built for LineOS 1.0 Full Release (Cookie) by Line Inc.
 
 LineOS website, support and documentation:
 https://lineinc.ro
 
 LineOS Sources:
 https://github.com/line-inc/lineiso
-
-Arch Linux Source:
-https://gitlab.archlinux.org/archlinux/archiso
 
 Calamares as our installer:
 https://calamares.codeberg.page

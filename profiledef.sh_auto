@@ -5,7 +5,7 @@ iso_name="LineOS"
 iso_label="LOS_$(date +%Y%m)"
 iso_publisher="Line Inc. <https://lineinc.ro>"
 iso_application="LineOS Live/Rescue CD"
-iso_version="$(date --date="@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y.%m.%d)"
+iso_version="1.0-Cookie"
 install_dir="arch"
 buildmodes=('iso')
 quiet="n"
@@ -25,5 +25,7 @@ file_permissions=(
   ["/etc/sudoers.d/g_wheel"]="0:0:440"
   ["/usr/bin/broadcom-wl_detect.sh"]="0:0:755"
   ["/usr/bin/broadcom-wl_enable.sh"]="0:0:755"
+  ["/usr/bin/lineos-branding"]="0:0:755"
+  ["/usr/bin/hide-nvidia"]="0:0:755"
 
 )

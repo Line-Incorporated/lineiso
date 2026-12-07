@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+#
+# LineOS branding - Copyright (c) Line Inc. All rights reserved.
+# https://lineinc.ro
+#
+# Writes the LineOS identity into os-release, lsb-release and issue.
+# Run at ISO build time (run_before_squashfs.sh) and by the pacman hook
+# zz-lineos-branding.hook, which runs after the upstream eos-hooks so that
+# package updates (filesystem, lsb-release, eos-hooks) cannot bring back
+# foreign branding.
+
+set -e
+
+cat > /usr/lib/os-release << 'RELEASE'
+NAME="LineOS"
+PRETTY_NAME="LineOS 1.0 Full Release (Cookie)"
+ID=lineos
+ID_LIKE=arch
+VERSION="1.0 (Cookie)"
+VERSION_ID="1.0"
+VERSION_CODENAME="cookie"
+BUILD_ID="1.0-Cookie"
+ANSI_COLOR="38;2;57;198;83"
+HOME_URL="https://lineinc.ro"
+SUPPORT_URL="https://lineinc.ro"
+BUG_REPORT_URL="https://lineinc.ro"
+DOCUMENTATION_URL="https://lineinc.ro"
+VENDOR_NAME="Line Inc."
+VENDOR_URL="https://lineinc.ro"
+LOGO=lineos
+RELEASE
+chmod 644 /usr/lib/os-release
+# /etc/os-release is normally a symlink to ../usr/lib/os-release
+[ -L /etc/os-release ] || ln -sf ../usr/lib/os-release /etc/os-release
+
+cat > /etc/lsb-release << 'RELEASE'
+DISTRIB_ID="LineOS"
+DISTRIB_RELEASE="1.0"
+DISTRIB_CODENAME="cookie"
+DISTRIB_DESCRIPTION="LineOS 1.0 Full Release (Cookie)"
+RELEASE
+chmod 644 /etc/lsb-release
+
+printf 'LineOS 1.0 Full Release (Cookie) \\r (\\l)\n\n' > /etc/issue
+chmod 644 /etc/issue
