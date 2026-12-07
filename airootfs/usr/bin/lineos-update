@@ -9,7 +9,7 @@
 # Extra arguments are passed on to pacman / yay, e.g. "lineos-update --noconfirm".
 
 set -o pipefail
-REPO_URL='https://line-inc.github.io/lineiso/$arch'
+REPO_URL='https://line-incorporated.github.io/lineiso/$arch'
 
 echo "==> LineOS update"
 

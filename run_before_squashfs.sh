@@ -68,7 +68,7 @@ fi
 echo "---> generate mirrorlist done ---> "
 
 echo "---> LineOS [lineos] repository reachable? --->"
-if curl -fsS --max-time 30 -o /dev/null "https://line-inc.github.io/lineiso/x86_64/lineos.db"; then
+if curl -fsS --max-time 30 -o /dev/null "https://line-incorporated.github.io/lineiso/x86_64/lineos.db"; then
     echo "[lineos] repository is online"
 else
     echo "WARNING: [lineos] repository not reachable, disabled for the rest of the build (kept in the ISO)"

@@ -5,7 +5,7 @@ Repository for the LineOS installer ISO, and also naturally, LineOS itself.
 LineOS is developed by **Line Inc.**
 
 - Website, support and documentation: https://lineinc.ro
-- Source: https://github.com/line-inc/lineiso
+- Source: https://github.com/Line-Incorporated/lineiso
 
 ## LineOS 1.0 Full Release (Cookie)
 
@@ -31,7 +31,7 @@ The build produces `out/LineOS-1.0-Cookie.iso`.
 ## Updates for installed LineOS systems
 
 LineOS has its own pacman repository, `[lineos]`, published on GitHub Pages:
-`https://line-inc.github.io/lineiso/x86_64`. It holds two packages built from
+`https://line-incorporated.github.io/lineiso/x86_64`. It holds two packages built from
 `airootfs/`:
 
 * `lineos-branding` - os-release, wallpapers, icons, Plasma look and feel, login screen, boot animation
@@ -48,7 +48,7 @@ How an update reaches users:
 New files that installed systems should receive must also be listed in the
 PKGBUILD's `_files` (lineos-branding) or `package()` (lineos-welcome).
 
-One-time setup: GitHub, `line-inc/lineiso`, Settings, Pages, Source: "GitHub Actions".
+One-time setup: GitHub, `Line-Incorporated/lineiso`, Settings, Pages, Source: "GitHub Actions".
 
 ## License
 
