@@ -5,6 +5,11 @@
 # Source bashrc if it exists
 [[ -f ~/.bashrc ]] && . ~/.bashrc
 
+# Live session on tty1: keep the screen black (no text, no cursor) until Plasma shows
+if [[ "$(tty)" == "/dev/tty1" ]]; then
+    setterm --cursor off --clear all > /dev/tty1 2>/dev/null
+fi
+
 # Redirect all output and errors to log
 exec >> /tmp/live-session.log 2>&1
 
