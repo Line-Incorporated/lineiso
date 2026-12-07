@@ -19,8 +19,27 @@ magick airootfs/root/livewall-original.png \
 # Make sure build scripts are executable
 chmod +x "./"{"mkarchiso","run_before_squashfs.sh"}
 
-# uncomment to comment calamares package in packages.x86_64 in case you use local build of it
-[ -n "$(ls airootfs/root/packages/*calamares* 2>/dev/null)" ] && sed -i '/calamares/ s/^/#/' packages.x86_64
+# Calamares (EndeavourOS fork) is no longer in the EndeavourOS repo: build it
+# from pkgbuilds/calamares unless a prebuilt package is already in
+# airootfs/root/packages/. run_before_squashfs.sh installs it into the ISO.
+# Needs sudo for makepkg -s (installs the build dependencies).
+mkdir -p airootfs/root/packages
+if [ -z "$(ls airootfs/root/packages/calamares-*.pkg.tar.zst 2>/dev/null)" ]; then
+    ( cd pkgbuilds/calamares && makepkg -s -f --noconfirm --needed ) \
+        && cp pkgbuilds/calamares/calamares-*.pkg.tar.zst airootfs/root/packages/ \
+        || { echo "ERROR: building calamares failed" >&2; exit 1; }
+fi
+
+# LineOS packages (same as the [lineos] repository publishes): installed into
+# the ISO so that installed systems own these files and get them updated.
+LINEOS_PKGVER="$(pkgbuilds/lineos-version)"
+export LINEOS_PKGVER
+rm -f airootfs/root/packages/lineos-branding-*.pkg.tar.zst airootfs/root/packages/lineos-welcome-*.pkg.tar.zst
+for p in lineos-branding lineos-welcome; do
+    ( cd "pkgbuilds/$p" && makepkg -d -f --noconfirm ) \
+        && cp "pkgbuilds/$p/$p-$LINEOS_PKGVER-"*.pkg.tar.zst airootfs/root/packages/ \
+        || { echo "ERROR: building $p failed" >&2; exit 1; }
+done
 
 get_pkg() {
     sudo mkdir -p /tmp/pkg-cache \

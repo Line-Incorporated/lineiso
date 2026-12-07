@@ -1,0 +1,26 @@
+# LineOS - Copyright (c) Line Inc. All rights reserved. - https://lineinc.ro
+#
+# LineOS Welcome (first-start window, installer launcher) and lineos-update.
+# Built from the ISO's airootfs/ like lineos-branding; see that PKGBUILD.
+
+pkgname=lineos-welcome
+pkgver=${LINEOS_PKGVER:-1.0}
+pkgrel=1
+pkgdesc="LineOS Welcome app and the lineos-update command"
+arch=('any')
+url="https://lineinc.ro"
+license=('LicenseRef-LineInc')
+depends=('bash' 'yad' 'curl' 'python' 'sudo')
+optdepends=('konsole: terminal for updates'
+            'reflector: rank the fastest mirrors'
+            'yay: also update AUR packages')
+
+package() {
+    cd "$startdir/../../airootfs"
+    install -Dm755 usr/bin/lineos-welcome  "$pkgdir/usr/bin/lineos-welcome"
+    install -Dm755 usr/bin/lineos-update   "$pkgdir/usr/bin/lineos-update"
+    install -Dm644 usr/share/applications/lineos-welcome.desktop \
+                   "$pkgdir/usr/share/applications/lineos-welcome.desktop"
+    install -Dm644 etc/skel/.config/autostart/lineos-welcome.desktop \
+                   "$pkgdir/etc/skel/.config/autostart/lineos-welcome.desktop"
+}

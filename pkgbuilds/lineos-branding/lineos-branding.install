@@ -1,0 +1,15 @@
+_apply() {
+    /usr/bin/lineos-branding || true
+    if command -v plymouth-set-default-theme >/dev/null 2>&1 \
+       && [ "$(plymouth-set-default-theme 2>/dev/null)" != lineos ]; then
+        plymouth-set-default-theme lineos || true
+    fi
+}
+
+post_install() {
+    _apply
+}
+
+post_upgrade() {
+    _apply
+}

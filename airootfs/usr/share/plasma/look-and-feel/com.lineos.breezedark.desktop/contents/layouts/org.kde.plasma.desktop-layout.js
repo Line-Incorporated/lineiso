@@ -32,7 +32,7 @@ panel.addWidget("org.kde.plasma.pager")
 
 let taskBar = panel.addWidget("org.kde.plasma.icontasks")
 taskBar.currentConfigGroup = ["General"]
-taskBar.writeConfig("launchers",["preferred://browser","preferred://filemanager","applications:org.kde.konsole.desktop","applications:org.kde.spectacle.desktop","applications:lineos-welcome.desktop"])
+taskBar.writeConfig("launchers",["preferred://browser","preferred://filemanager","applications:org.kde.konsole.desktop","applications:org.kde.spectacle.desktop"])
 
 panel.addWidget("org.kde.plasma.marginsseparator")
 

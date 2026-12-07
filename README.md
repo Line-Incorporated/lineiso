@@ -25,8 +25,30 @@ The build produces `out/LineOS-1.0-Cookie.iso`.
 | Boot animation | `airootfs/usr/share/plymouth/themes/lineos/` |
 | os-release, lsb-release, issue | `airootfs/usr/bin/lineos-branding` + pacman hook `zz-lineos-branding.hook` |
 | fastfetch | `airootfs/etc/xdg/fastfetch/config.jsonc` |
-| Welcome / installer launcher | `airootfs/usr/local/bin/lineos-welcome` |
+| Welcome / installer launcher | `airootfs/usr/bin/lineos-welcome` |
 | Calamares installer | `airootfs/usr/share/lineos/calamares-branding/`, `airootfs/usr/share/lineos/scripts/` |
+
+## Updates for installed LineOS systems
+
+LineOS has its own pacman repository, `[lineos]`, published on GitHub Pages:
+`https://line-inc.github.io/lineiso/x86_64`. It holds two packages built from
+`airootfs/`:
+
+* `lineos-branding` - os-release, wallpapers, icons, Plasma look and feel, login screen, boot animation
+* `lineos-welcome` - LineOS Welcome and the `lineos-update` command
+
+How an update reaches users:
+
+1. Change files under `airootfs/` (or `pkgbuilds/lineos-*`), commit and push to `main`.
+2. GitHub Actions (`.github/workflows/lineos-repo.yml`) builds the packages with a
+   higher version (`pkgbuilds/lineos-version`) and publishes the repository.
+3. Users run `lineos-update` (or `sudo pacman -Syu`, or the "Update LineOS" button in
+   LineOS Welcome) and get the LineOS update together with Arch and EndeavourOS updates.
+
+New files that installed systems should receive must also be listed in the
+PKGBUILD's `_files` (lineos-branding) or `package()` (lineos-welcome).
+
+One-time setup: GitHub, `line-inc/lineiso`, Settings, Pages, Source: "GitHub Actions".
 
 ## License
 
