@@ -71,5 +71,5 @@ get_pkg() {
     && chown $BUILD_USER:$BUILD_USER "airootfs/root/packages/"*".pkg.tar"*
 }
 
-get_pkg "eos-settings-plasma"
+# get_pkg "<package>"
 

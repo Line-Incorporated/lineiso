@@ -1,0 +1,18 @@
+{
+  "policies": {
+    "Homepage": {
+      "URL": "https://lineinc.ro",
+      "Locked": false,
+      "StartPage": "homepage"
+    },
+    "OverrideFirstRunPage": "https://lineinc.ro",
+    "DisplayBookmarksToolbar": "newtab",
+    "Bookmarks": [
+      {
+        "Title": "Line Inc. - LineOS Support & Docs",
+        "URL": "https://lineinc.ro",
+        "Placement": "toolbar"
+      }
+    ]
+  }
+}

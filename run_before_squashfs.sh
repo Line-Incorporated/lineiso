@@ -89,7 +89,13 @@ echo "---> Set root permission and shell --->"
 usermod -s /usr/bin/bash root
 
 echo "---> Create liveuser --->"
-useradd -m -p "" -g 'liveuser' -G 'sys,rfkill,wheel,uucp,nopasswdlogin,adm,tty' -s /bin/bash liveuser
+# only use groups that exist (a missing group would make useradd fail completely)
+live_groups=""
+for grp in sys rfkill wheel uucp nopasswdlogin adm tty video audio storage; do
+    getent group "\$grp" >/dev/null && live_groups="\${live_groups:+\$live_groups,}\$grp"
+done
+echo "liveuser groups: \$live_groups"
+useradd -m -p "" -g 'liveuser' -G "\$live_groups" -s /bin/bash liveuser
 cp "/root/liveuser.png" "/var/lib/AccountsService/icons/liveuser"
 rm "/root/liveuser.png"
 
@@ -127,8 +133,12 @@ echo "--> content of /root/packages:"
 ls "/root/packages/"
 echo "end of content of /root/packages. <---"
 
-pacman -Sy
-pacman -U --noconfirm --needed -- "/root/packages/"*".pkg.tar.zst"
+if compgen -G "/root/packages/*.pkg.tar.zst" >/dev/null; then
+    pacman -Sy
+    pacman -U --noconfirm --needed -- "/root/packages/"*".pkg.tar.zst"
+else
+    echo "--> no local packages to install"
+fi
 rm -rf "/root/packages/"
 
 echo "---> apply LineOS os-release / lsb-release / issue (after all package installs) --->"
@@ -150,11 +160,8 @@ cp -a "/etc/calamares/files/lineos-wallpaper.png" "/etc/calamares/files/endeavou
 mv "/root/livewall.png" "/usr/share/lineos/backgrounds/lineos-wallpaper.png"
 chmod 644 "/usr/share/lineos/backgrounds/"*.{png,jpg} "/usr/share/lineos/lineos-icon.png" "/etc/calamares/files/"*"-wallpaper.png"
 
-echo "---> make the 12 official LineOS wallpapers selectable in KDE Plasma --->"
-mkdir -p "/usr/share/wallpapers/LineOS"
-for wall in "/usr/share/lineos/backgrounds/"lineos-wallpaper-*.{png,jpg}; do
-    ln -sf "\$wall" "/usr/share/wallpapers/LineOS/\${wall##*/}"
-done
+echo "---> KDE wallpaper packages LineOS-01..12 (airootfs/usr/share/wallpapers) --->"
+ls -l "/usr/share/wallpapers/"LineOS-*/contents/images/
 
 echo "---> icon cache for the LineOS logo icons (Start button, distributor-logo) --->"
 command -v gtk-update-icon-cache >/dev/null && gtk-update-icon-cache -q -t -f "/usr/share/icons/hicolor"

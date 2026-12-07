@@ -1,0 +1,15 @@
+{
+    "KPlugin": {
+        "Id": "LineOS-10",
+        "Name": "LineOS 10",
+        "Description": "Official LineOS wallpaper by Line Inc.",
+        "Authors": [
+            {
+                "Name": "Line Inc.",
+                "Email": ""
+            }
+        ],
+        "License": "Copyright (c) Line Inc. All rights reserved.",
+        "Website": "https://lineinc.ro"
+    }
+}
