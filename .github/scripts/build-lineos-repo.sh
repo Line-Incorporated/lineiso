@@ -50,7 +50,7 @@ cat > "$OUT/index.html" << HTML
 <p>Already part of LineOS. To update: <code>lineos-update</code> or <code>sudo pacman -Syu</code></p>
 <pre>[lineos]
 SigLevel = Optional TrustAll
-Server = https://line-inc.github.io/lineiso/\$arch</pre>
+Server = https://line-incorporated.github.io/lineiso/\$arch</pre>
 <ul>
 $(cd "$repo" && for f in *.pkg.tar.zst; do echo "<li><a href=\"x86_64/$f\">$f</a></li>"; done)
 </ul>
