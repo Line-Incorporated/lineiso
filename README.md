@@ -65,6 +65,18 @@ This repository builds the LineOS installer ISO and the LineOS packages.
     <td align="center"><img src="docs/screenshots/installer.png" alt="LineOS installer" /><br/><sub><b>LineOS installer (Calamares)</b></sub></td>
   </tr>
   <tr>
+    <td align="center"><img src="docs/screenshots/edition-lineos.png" alt="Edition page: LineOS" /><br/><sub><b>Edition page: LineOS (home and work)</b></sub></td>
+    <td align="center"><img src="docs/screenshots/edu/edition-edu.png" alt="Edition page: LineOS Education Edition" /><br/><sub><b>Edition page: LineOS Education Edition</b></sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/install-summary.png" alt="Installer summary" /><br/><sub><b>Summary before installing</b></sub></td>
+    <td align="center"><img src="docs/screenshots/install-done.png" alt="Installation finished" /><br/><sub><b>Installation finished</b></sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/desktop-installed.png" alt="Installed LineOS desktop" /><br/><sub><b>Installed LineOS with LineOS Welcome</b></sub></td>
+    <td align="center"><img src="docs/screenshots/fastfetch-installed.png" alt="System information on an installed LineOS" /><br/><sub><b>System information (fastfetch) on an installed LineOS</b></sub></td>
+  </tr>
+  <tr>
     <td align="center"><img src="docs/screenshots/fastfetch.png" alt="fastfetch on LineOS" /><br/><sub><b>fastfetch with the Line Inc. logo</b></sub></td>
     <td align="center">
       <img src="airootfs/usr/share/lineos/backgrounds/lineos-wallpaper-01.jpg" width="48%" alt="LineOS wallpaper 1" />
@@ -167,6 +179,16 @@ LineOS for schools. There are two kinds of accounts on every computer: the **adm
 | Student | Terminal | Restrictions | Classroom |
 |:---:|:---:|:---:|:---:|
 | ![Student](docs/screenshots/edu/panel-student.png) | ![Terminal](docs/screenshots/edu/panel-terminal.png) | ![Restrictions](docs/screenshots/edu/panel-restrictions.png) | ![Classroom](docs/screenshots/edu/panel-classroom.png) |
+
+**In use** (tested on an installed Education Edition):
+
+| First login of the administrator | Login screen: teacher and student | Student desktop |
+|:---:|:---:|:---:|
+| ![First login](docs/screenshots/edu/first-login.png) | ![Login screen](docs/screenshots/edu/login-screen.png) | ![Student desktop](docs/screenshots/edu/student-desktop.png) |
+| **Terminal: ask** (an administrator opens it with their password) | **Terminal: off** | **Admin commands**: `sudo` only for the commands the administrator allowed |
+| ![Terminal ask](docs/screenshots/edu/terminal-ask.png) | ![Terminal off](docs/screenshots/edu/terminal-off.png) | ![Admin commands](docs/screenshots/edu/terminal-admin-command.png) |
+| **Veyon Master** on the teacher's computer | **Student computer**: KDE asks once to allow Veyon | **System information** on the teacher's computer |
+| ![Veyon Master](docs/screenshots/edu/veyon-master.png) | ![Veyon permission](docs/screenshots/edu/veyon-student-prompt.png) | ![fastfetch](docs/screenshots/edu/fastfetch-teacher.png) |
 
 ### Installing
 
