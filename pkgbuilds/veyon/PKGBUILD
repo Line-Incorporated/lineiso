@@ -6,7 +6,7 @@
 
 pkgname=veyon
 pkgver=4.11.6
-pkgrel=1
+pkgrel=2
 pkgdesc="Classroom management: see, control and lock the student computers (Veyon)"
 arch=('x86_64')
 url="https://veyon.io"
@@ -17,8 +17,15 @@ depends=('qt6-base' 'qt6-httpserver' 'qca-qt6' 'libvncserver' 'libfakekey' 'proc
 makedepends=('cmake' 'ninja' 'qt6-tools' 'qt6-declarative')
 backup=('etc/xdg/Veyon Solutions/Veyon.conf')
 options=('!debug')
-source=("https://github.com/veyon/veyon/releases/download/v$pkgver/veyon-$pkgver-src.tar.bz2")
-sha256sums=('5945dca81bc83ee9dfaf4c6a805347bf8f3f54f1ed14e54e357fe7129857328d')
+source=("https://github.com/veyon/veyon/releases/download/v$pkgver/veyon-$pkgver-src.tar.bz2"
+        "variantstream-reset-status.patch")
+sha256sums=('5945dca81bc83ee9dfaf4c6a805347bf8f3f54f1ed14e54e357fe7129857328d'
+            '56a86c53d4263f377ae4ca76425d622da26aea29e15ae07a0ecc945a34be1732')
+
+prepare() {
+    # Qt 6.12: the teacher could not authenticate to student computers (upstream fix)
+    patch -d "veyon-$pkgver" -p1 < variantstream-reset-status.patch
+}
 
 build() {
     cmake -B build -S "veyon-$pkgver" -G Ninja \
