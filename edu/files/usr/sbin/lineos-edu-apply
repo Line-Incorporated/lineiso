@@ -352,6 +352,32 @@ def drop_kde_cache():
             pass
 
 
+# xfce4-panel does not read kioskrc: it locks itself only when its xfconf
+# channel is locked. Students read /etc/lineos-edu/xdg first (lineos-edu.sh),
+# so a system copy of the default layout there, unlocked only for root and
+# the administrators, pins their panel (their own copy is then ignored).
+XFCE_PANEL_LAYOUTS = ["/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml",
+                      "/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml"]
+XFCE_PANEL_LOCK = E.ETC + "/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml"
+
+
+def apply_xfce_panel_lock(on):
+    if on:
+        for src in XFCE_PANEL_LAYOUTS:
+            try:
+                xml = open(src).read()
+            except OSError:
+                continue
+            def lock(m):
+                attrs = re.sub(r'\s+(?:un)?locked="[^"]*"', "", m.group(1))
+                return '<channel name="xfce4-panel"%s unlocked="root;@%s">' % (attrs, E.ADMIN_GROUP)
+            locked, n = re.subn(r'<channel name="xfce4-panel"([^>]*)>', lock, xml, count=1)
+            if n:
+                write(XFCE_PANEL_LOCK, locked.replace("?>\n", "?>\n<!-- %s -->\n" % MARK, 1))
+                return
+    remove(XFCE_PANEL_LOCK)
+
+
 def apply_settings_lock(policy):
     r = policy["restrict"]
     flag = E.ETC + "/lock-settings"
@@ -380,8 +406,10 @@ def apply_settings_lock(policy):
             existing = MARK
         if MARK in existing:
             write(kiosk, XFCE_KIOSK % (MARK, "root,%wheel" if r["lock_wallpaper"] else "ALL"))
+        apply_xfce_panel_lock(r["lock_settings"])
     else:
         remove(flag)
+        apply_xfce_panel_lock(False)
         if remove(E.ETC + "/xdg/kdeglobals"):
             drop_kde_cache()
         for p in ("/etc/dconf/profile/lineos-student", "/etc/dconf/db/lineos-student.d/00-lineos-edu",
