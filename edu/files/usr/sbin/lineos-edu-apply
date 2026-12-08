@@ -291,7 +291,6 @@ plasma/allow_configure_when_locked=false
 plasma/plasmashell/unlockedDesktop=false
 plasma-desktop/add_activities=false
 run_command=false
-shell_access=false
 action/switch_user=false
 
 [KDE Control Module Restrictions][$i]
@@ -339,6 +338,20 @@ DCONF_LOCKS_WALLPAPER = [
 ]
 
 
+def drop_kde_cache():
+    """KDE keeps the app list (with apps hidden by the kiosk, like Konsole
+    under shell_access=false) in ~/.cache/ksycoca6_*: rebuild it at the
+    student's next login when the kiosk changes."""
+    for u in E.students():
+        try:
+            cache = os.path.join(pwd.getpwnam(u).pw_dir, ".cache")
+            for n in os.listdir(cache):
+                if n.startswith("ksycoca"):
+                    remove(os.path.join(cache, n))
+        except (KeyError, OSError):
+            pass
+
+
 def apply_settings_lock(policy):
     r = policy["restrict"]
     flag = E.ETC + "/lock-settings"
@@ -347,7 +360,12 @@ def apply_settings_lock(policy):
         kde = KDE_KIOSK % MARK
         if r["lock_wallpaper"]:
             kde = kde.replace("kcm_about-distro=true\n", "kcm_about-distro=true\nkcm_wallpaper=false\n")
-        write(E.ETC + "/xdg/kdeglobals", kde)
+        if policy["terminal"]["mode"] == "off":
+            # shell_access=false stops Konsole itself; the other terminal modes
+            # are handled by lineos-edu-shell inside the terminal
+            kde = kde.replace("run_command=false\n", "run_command=false\nshell_access=false\n")
+        if write(E.ETC + "/xdg/kdeglobals", kde):
+            drop_kde_cache()
         # GNOME, Cinnamon, MATE, Budgie: own dconf profile for students
         write("/etc/dconf/profile/lineos-student", "user-db:user\nsystem-db:lineos-student\n")
         keys = ["[org/gnome/desktop/lockdown]", "disable-command-line=%s" % ("true" if policy["terminal"]["mode"] == "off" else "false"),
@@ -364,8 +382,9 @@ def apply_settings_lock(policy):
             write(kiosk, XFCE_KIOSK % (MARK, "root,%wheel" if r["lock_wallpaper"] else "ALL"))
     else:
         remove(flag)
-        for p in (E.ETC + "/xdg/kdeglobals",
-                  "/etc/dconf/profile/lineos-student", "/etc/dconf/db/lineos-student.d/00-lineos-edu",
+        if remove(E.ETC + "/xdg/kdeglobals"):
+            drop_kde_cache()
+        for p in ("/etc/dconf/profile/lineos-student", "/etc/dconf/db/lineos-student.d/00-lineos-edu",
                   "/etc/dconf/db/lineos-student.d/locks/00-lineos-edu"):
             remove(p)
         try:
@@ -422,7 +441,8 @@ def apply_web(policy):
         write(nm, "# %s\n[global-dns]\nsearches=\n\n[global-dns-domain-*]\nservers=%s\n" % (MARK, ",".join(FAMILY_DNS + FAMILY_DNS6)))
     else:
         remove(nm)
-    if os.path.isdir("/etc/NetworkManager"):
+    # at boot NetworkManager starts after us and reads the file itself
+    if os.path.isdir("/etc/NetworkManager") and not BOOT:
         E.run(["nmcli", "general", "reload", "conf"])
         E.run(["nmcli", "general", "reload", "dns-rc"])
 
@@ -478,6 +498,8 @@ def apply_boot(policy):
 
 
 # ---- classroom (Veyon) ----------------------------------------------------------
+BOOT = False   # True when run by the boot service: no live reloads of other services
+
 VEYON_PORTS = {"student": "11100/tcp",   # Veyon service: the teacher connects to it
                "teacher": "11400/tcp"}   # demo server: students watch the teacher's screen
 
@@ -487,7 +509,8 @@ def veyon_firewall(role):
     Lite has no firewall."""
     if not (E.which("firewall-cmd") or E.which("firewall-offline-cmd")):
         return
-    running = E.which("firewall-cmd") and E.run(["firewall-cmd", "--state"]) == 0
+    running = (not BOOT and E.which("firewall-cmd")
+               and E.run(["firewall-cmd", "--state"], timeout=10) == 0)
     for r, port in VEYON_PORTS.items():
         op = "--add-port=" if r == role else "--remove-port="
         if running:
@@ -501,15 +524,23 @@ def apply_classroom(policy):
     role = policy["classroom"]["role"]
     if not E.which("veyon-cli"):
         return
-    veyon_firewall(role)
-    student_pc = role == "student"
+    # the Veyon service runs only on student computers, and only after the
+    # administrator finished the setup (otherwise the teacher's first login
+    # would get "Allow Veyon Server to gain remote control" requests)
+    configured = os.path.exists(E.ETC + "/configured")
+    veyon_firewall(role if configured else "none")
+    student_pc = role == "student" and configured
     if E.has_systemd() or (not E.is_lite() and E.which("systemctl")):
-        E.run(["systemctl", "enable", "veyon.service"] if student_pc else ["systemctl", "disable", "veyon.service"])
+        enabled = E.run(["systemctl", "is-enabled", "--quiet", "veyon.service"]) == 0
+        if enabled != student_pc:   # enable/disable reload systemd: only when it changes
+            E.run(["systemctl", "enable" if student_pc else "disable", "veyon.service"])
         if os.path.isdir("/run/systemd/system"):
-            E.run(["systemctl", "restart" if student_pc else "stop", "veyon.service"])
+            # --no-block: veyon waits for the network, which must not hold up the boot
+            E.run(["systemctl", "--no-block", "restart" if student_pc else "stop", "veyon.service"])
     elif E.which("rc-update"):
         E.run(["rc-update", "add" if student_pc else "del", "veyon", "default"])
-        E.run(["rc-service", "veyon", "restart" if student_pc else "stop"])
+        if not BOOT:   # at boot OpenRC starts the default runlevel itself
+            E.run(["rc-service", "veyon", "restart" if student_pc else "stop"])
 
 
 # ---- student account reset at start --------------------------------------------
@@ -553,6 +584,8 @@ def main():
     if not os.path.exists(E.ENABLED):
         log("the Education Edition is not enabled on this computer")
         return 0
+    global BOOT
+    BOOT = "--boot" in sys.argv
     policy = E.load_policy()
     student = setup_student(policy)
     if "--boot" in sys.argv:

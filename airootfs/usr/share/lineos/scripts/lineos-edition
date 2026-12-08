@@ -39,6 +39,13 @@ case $ed in
 edu)
     log "LineOS Education Edition"
     repo_add
+    # fetch only the [lineos-edu] database (no "pacman -Sy" of every repo:
+    # that would leave a partial upgrade); offline it comes with the first update
+    sync="$root/var/lib/pacman/sync"; base=https://line-incorporated.github.io/lineiso/edu/x86_64
+    for f in lineos-edu.db lineos-edu.db.sig; do
+        curl -fsL --max-time 30 -o "$sync/$f.part" "$base/$f" && mv "$sync/$f.part" "$sync/$f" || rm -f "$sync/$f.part"
+    done
+    [[ -f "$sync/lineos-edu.db.sig" ]] || rm -f "$sync/lineos-edu.db"   # never a database without its signature
     if [[ ! -x "$root/usr/bin/lineos-edu-apply" || ! -x "$root/usr/bin/veyon-cli" ]]; then
         ch pacman -Sy --noconfirm --needed lineos-edu veyon || { log "ERROR: could not install the Education packages"; exit 1; }
     fi

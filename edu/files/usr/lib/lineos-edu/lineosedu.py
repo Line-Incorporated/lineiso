@@ -162,8 +162,11 @@ def user_exists(name):
 def run(cmd, **kw):
     kw.setdefault("stdout", subprocess.DEVNULL)
     kw.setdefault("stderr", subprocess.DEVNULL)
+    kw.setdefault("timeout", 120)
     try:
         return subprocess.run(cmd, **kw).returncode
+    except subprocess.TimeoutExpired:
+        return 124
     except OSError:
         return 127
 

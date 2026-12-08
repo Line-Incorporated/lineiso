@@ -2,7 +2,7 @@
 Description=LineOS Education Edition rules
 Documentation=https://lineinc.ro
 After=local-fs.target
-Before=display-manager.service systemd-user-sessions.service
+Before=display-manager.service systemd-user-sessions.service NetworkManager.service firewalld.service veyon.service
 ConditionPathExists=/etc/lineos-edu/enabled
 
 [Service]
