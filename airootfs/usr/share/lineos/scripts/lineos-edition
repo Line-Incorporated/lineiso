@@ -1,0 +1,55 @@
+#!/bin/bash
+#
+# LineOS - Copyright (c) Line Inc. All rights reserved. - https://lineinc.ro
+#
+# Run by the installer (contextualprocess@lineos_edition), outside the target:
+#   lineos-edition edu    <target root>   LineOS Education Edition
+#   lineos-edition normal <target root>   LineOS (Education packages removed)
+# Offline installs copy the live system, which has the Education packages;
+# online installs download them from [lineos-edu].
+set -u
+ed=${1:-normal}; root=${2:-}
+[[ -n "$root" && -d "$root/etc" ]] || { echo "lineos-edition: no target root" >&2; exit 1; }
+log() { echo "[lineos-edition] $*"; }
+ch() { arch-chroot "$root" "$@"; }
+conf="$root/etc/pacman.conf"
+
+repo_add() {
+    grep -q '^\[lineos-edu\]' "$conf" && return
+    cat >> "$conf" << 'CONF'
+
+# LineOS Education Edition (Line Inc.): its own updates, https://line-incorporated.github.io/lineiso/edu/
+[lineos-edu]
+SigLevel = Required
+Server = https://line-incorporated.github.io/lineiso/edu/$arch
+CONF
+}
+
+repo_remove() {
+    python3 - "$conf" << 'PY'
+import re, sys
+p = sys.argv[1]; t = open(p).read()
+t = re.sub(r"\n*# LineOS Education Edition \(Line Inc\.\)[^\n]*\n", "\n", t)
+t = re.sub(r"\n*\[lineos-edu\]\n(?:(?!\[)[^\n]*\n?)*", "\n", t)
+open(p, "w").write(t.rstrip("\n") + "\n")
+PY
+}
+
+case $ed in
+edu)
+    log "LineOS Education Edition"
+    repo_add
+    if [[ ! -x "$root/usr/bin/lineos-edu-apply" || ! -x "$root/usr/bin/veyon-cli" ]]; then
+        ch pacman -Sy --noconfirm --needed lineos-edu veyon || { log "ERROR: could not install the Education packages"; exit 1; }
+    fi
+    ch lineos-edu-enable || exit 1
+    ;;
+*)
+    log "LineOS"
+    pkgs=()
+    for p in lineos-edu veyon; do ch pacman -Q "$p" >/dev/null 2>&1 && pkgs+=("$p"); done
+    [[ ${#pkgs[@]} -gt 0 ]] && ch pacman -Rns --noconfirm "${pkgs[@]}"
+    repo_remove
+    ;;
+esac
+exit 0

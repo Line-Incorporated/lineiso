@@ -1,0 +1,9 @@
+/* LineOS Dark - Line Inc. (https://lineinc.ro)
+ * adw-gtk3-dark (package adw-gtk-theme) with the LineOS green accent. */
+@import url("../../adw-gtk3-dark/gtk-3.0/gtk.css");
+
+@define-color accent_color #6fdc83;
+@define-color accent_bg_color #39c653;
+@define-color accent_fg_color #ffffff;
+@define-color theme_selected_bg_color #39c653;
+@define-color theme_selected_fg_color #ffffff;

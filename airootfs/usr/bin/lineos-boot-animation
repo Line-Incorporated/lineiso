@@ -143,8 +143,8 @@ choose() {
         "Logo and spinner")     choice=spinner ;;
         *) exit 0 ;;
     esac
-    if command -v konsole >/dev/null; then
-        konsole --hold -p tabtitle="$TITLE" -e bash -c \
+    if command -v lineos-terminal >/dev/null; then
+        lineos-terminal --hold -- bash -c \
             "sudo /usr/bin/lineos-boot-animation --set $choice && echo && echo 'Done. The new boot animation shows at the next start.'"
     else
         pkexec /usr/bin/lineos-boot-animation --set "$choice" \

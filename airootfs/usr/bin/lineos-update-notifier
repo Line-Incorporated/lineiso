@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+#
+# LineOS - Copyright (c) Line Inc. All rights reserved. - https://lineinc.ro
+#
+# lineos-update-notifier: run by the systemd user timer
+# lineos-update-notifier.timer (a few minutes after login, then every 6 hours).
+# Shows a notification when updates are available (once a day while they are
+# pending) with a button that runs lineos-update in a terminal.
+# Counts: Arch Linux / EndeavourOS / LineOS packages (checkupdates, from
+# pacman-contrib: uses a copy of the package database, no root needed) and
+# AUR packages when yay is installed.
+
+[[ -d /run/archiso ]] && exit 0           # live ISO
+command -v checkupdates >/dev/null || exit 0
+command -v notify-send >/dev/null || exit 0
+
+seen="${XDG_CACHE_HOME:-$HOME/.cache}/lineos/update-notified"
+mkdir -p "${seen%/*}"
+
+repo=$(checkupdates 2>/dev/null | grep -c .)
+aur=0
+command -v yay >/dev/null && aur=$(yay -Qua 2>/dev/null | grep -c .)
+total=$(( repo + aur ))
+(( total > 0 )) || exit 0
+
+key="$total $(date +%F)"
+[[ "$(cat "$seen" 2>/dev/null)" == "$key" ]] && exit 0
+echo "$key" > "$seen"
+
+if (( total == 1 )); then what="1 update is"; else what="$total updates are"; fi
+detail=""
+(( aur > 0 )) && detail=" ($aur from the AUR)"
+act=$(notify-send -a "LineOS" -i lineos -u normal \
+      -A update="Update now" -A later="Later" \
+      "Updates available" "$what available for LineOS$detail.")
+if [[ "$act" == update ]]; then
+    lineos-terminal --hold -- lineos-update
+fi
+exit 0

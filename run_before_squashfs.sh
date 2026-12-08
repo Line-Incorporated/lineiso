@@ -151,7 +151,7 @@ if compgen -G "/root/packages/*.pkg.tar.zst" >/dev/null; then
     # --overwrite: the lineos-* packages take ownership of their files, which
     # mkarchiso already copied from airootfs/ (identical content)
     pacman -U --noconfirm --needed --overwrite '*' -- "/root/packages/"*".pkg.tar.zst"
-    pacman -Q lineos-branding lineos-welcome
+    pacman -Q lineos-branding lineos-welcome lineos-edu veyon
 else
     echo "--> no local packages to install"
 fi

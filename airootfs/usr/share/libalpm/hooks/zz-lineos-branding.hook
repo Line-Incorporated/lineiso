@@ -9,8 +9,20 @@ Target = lsb-release
 Target = eos-hooks
 Target = endeavouros-branding
 Target = breeze
+# the other desktops (their default settings get the LineOS look again)
+Target = cinnamon
+Target = xfce4-panel
+Target = xfce4-settings
+Target = lxqt-panel
+Target = lxqt-session
+Target = pcmanfm-qt
+Target = lxde-common
+Target = openbox
+Target = lightdm
+Target = lightdm-slick-greeter
+Target = lightdm-gtk-greeter
 
 [Action]
-Description = Applying LineOS branding (os-release, logos, wallpapers)...
+Description = Applying LineOS branding (os-release, logos, wallpapers, desktops)...
 When = PostTransaction
 Exec = /usr/bin/lineos-branding

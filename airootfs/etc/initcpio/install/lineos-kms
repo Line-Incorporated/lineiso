@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# LineOS live ISO - Line Inc. (https://lineinc.ro)
+# The "kms" hook without nouveau: nouveau brings ~100 MiB of NVIDIA GSP
+# firmware into the initramfs (a quarter of a GiB in all). On NVIDIA PCs the
+# boot animation starts on the firmware framebuffer and nouveau (or the NVIDIA
+# driver) loads from the live system a moment later.
+
+build() {
+    local major minor
+
+    # AGP and DRM modules for GPUs (like kms; map would pass -f as a pattern)
+    add_checked_modules -f '/nouveau/' '/drivers/char/agp/'
+    add_checked_modules -f '/nouveau/' '/drivers/gpu/drm/'
+
+    IFS=.- read -r major minor _ <<<"$KERNELVERSION"
+    if (( major > 5 || (major == 5 && minor >= 17) )); then
+        add_checked_modules_from_symbol 'drm_privacy_screen_register' '=drivers/platform'
+    fi
+    return 0
+}
+
+help() {
+    cat <<HELPEOF
+The kms hook without nouveau (LineOS live ISO).
+HELPEOF
+}

@@ -1,0 +1,10 @@
+{
+  "name": "IT class (programming)",
+  "description": "Open terminal for programming lessons; only network attack tools are banned. Software installs and system settings stay with the administrator.",
+  "policy": {
+    "terminal": {"mode": "open", "banned": ["su", "pkexec", "nmap", "nc", "hydra", "aircrack-ng", "tcpdump"],
+                 "admin_commands": []},
+    "restrict": {"lock_settings": false, "block_software": true, "block_network_settings": true,
+                 "web_filter": false, "browser_devtools_off": false}
+  }
+}

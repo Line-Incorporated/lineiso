@@ -1,0 +1,8 @@
+[Unit]
+Description=LineOS update notifier
+Documentation=https://lineinc.ro
+After=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/lineos-update-notifier

@@ -1,0 +1,11 @@
+{
+  "name": "Exam mode",
+  "description": "Everything locked: no terminal, no USB sticks, settings locked, web filter on, text consoles off. The student account is reset after the exam (at the next start).",
+  "policy": {
+    "student": {"reset_at_start": true, "keep_documents": false},
+    "terminal": {"mode": "off"},
+    "restrict": {"lock_settings": true, "lock_wallpaper": true, "block_usb_storage": true, "block_software": true,
+                 "block_network_settings": true, "disable_consoles": true, "web_filter": true,
+                 "browser_devtools_off": true}
+  }
+}

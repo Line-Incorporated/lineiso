@@ -11,6 +11,24 @@
 * Calamares fix: offline installs no longer abort at "Apply minor fixes" (wallpaper was copied to a missing EndeavourOS folder)
 * Calamares fix: the installer starts in English and keeps the language the user picks (no more GeoIP switch to the local language)
 
+## Smaller ISO (December 2026)
+* Calamares is built as a release build and stripped (the debug build was 144 MiB); its build tools (qt6-tools with clang/llvm, doxygen, pybind11) and qt6-webengine are no longer installed on the ISO and every offline install (~400 MiB)
+* Live initramfs without nouveau and its NVIDIA firmware: 106 MiB smaller; NVIDIA PCs load the driver from the live system right after
+* Removed from the ISO: linux-headers, noto-fonts-extra, hardinfo2 (with Qt 5 and MariaDB libraries), kwayland-integration, paru (yay stays); CJK text uses WenQuanYi Micro Hei instead of the 190 MiB noto-fonts-cjk. All of them can still be installed with pacman
+
+## LineOS Education Edition (December 2026)
+* New installer page "Edition": LineOS or LineOS Education Edition
+* Education Edition:
+  * an administrator and a student account
+  * the LineOS Education Panel
+  * terminal control: off, administrator password, allowed commands only, or open
+  * banned programs, and administrator commands without a password
+  * five templates
+  * settings, USB, software and network locks, a family web filter and browser policies
+  * text consoles off, a boot menu password, and a student account reset at start
+* Veyon 4.11.6 packaged for the classroom (teacher computer watches and controls the student computers)
+* Separate [lineos-edu] repository with its own update page (edu/); updates re-apply the rules
+
 ## Update (December 2026)
 * Boot animation now plays on installed systems too (graphics driver in the initramfs, quiet boot options); the login screen waits for the LineOS 1.0 intro to finish
 * New "Boot Animation" setting (app menu and LineOS Welcome): LineOS 1.0 animation (default) or a simple logo with spinner
@@ -20,6 +38,13 @@
 * LineOS Welcome opens only at the first login after installing, then no longer autostarts
 * Installer: LineOS desktop pictures in the desktop chooser, "default option for LineOS" on the bootloader page, quiet boot options
 * 6 new LineOS wallpapers: Dark, Lines, Waves, Grid, Rings and Aurora (green LineOS mark on dark designs, 1920x1080), in System Settings > Wallpaper
+* Update notifier: a notification when updates are available (Arch, EndeavourOS, LineOS and AUR), "Update now" runs lineos-update
+* Backup signing key in lineos-keyring (kept offline by Line Inc., see KEYS.md): if the main key is ever lost or leaked, updates keep working
+* The LineOS packages are rebuilt and test-installed on the current Arch Linux every week, so a change in Arch is caught before it reaches users
+* LineOS look on every desktop the installer offers: GNOME, Xfce, Cinnamon, MATE, Budgie, LXQt, LXDE and i3 now start with the LineOS wallpaper, the new LineOS Dark theme (dark, LineOS green), the LineOS icons with the LineOS logo on the start button, and the LineOS login screen; wallpaper pickers list all 18 LineOS wallpapers. Plasma stays the LineOS default with the full LineOS look
+* i3: a complete LineOS configuration (LineOS colours, top bar, app launcher, notifications, lock screen)
+* LineOS Welcome and the update notifier open the terminal of the desktop in use (lineos-terminal), not only Konsole
+* Installer: the EndeavourOS themes are no longer installed with the desktops; LXQt and LXDE get the LineOS login screen
 
 Older entries below are upstream history from EndeavourOS.
 

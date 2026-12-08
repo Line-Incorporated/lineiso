@@ -3,7 +3,9 @@
 # Builds the LineOS packages and the [lineos] pacman repository.
 # Runs inside an archlinux:base-devel container (GitHub Actions), as root.
 #   $1 = repository checkout (full git history), $2 = output folder (the website)
-# Result: $2/x86_64/{lineos.db,lineos.files,*.pkg.tar.zst} + $2/index.html
+# Result: $2/x86_64/{lineos.db,lineos.files,*.pkg.tar.zst} + $2/index.html, and
+# the Education Edition repository [lineos-edu] (lineos-edu, veyon) with its own
+# page: $2/edu/x86_64/ + $2/edu/index.html
 
 set -euo pipefail
 SRC="$1"
@@ -12,8 +14,11 @@ OUT="$2"
 pacman -Syu --noconfirm --needed git >/dev/null
 git config --global --add safe.directory '*'
 
-# signing key (GitHub secret LINEOS_SIGNING_KEY): never publish unsigned packages
-FPR=6512D4EDF4720AE7D26B0BD8F4E7BD868B40FF28
+# signing key (GitHub secret LINEOS_SIGNING_KEY): never publish unsigned packages.
+# Either of the two LineOS keys in lineos-keyring (see KEYS.md): the main key,
+# or the offline backup key if the main key is ever lost or leaked.
+MAIN_FPR=6512D4EDF4720AE7D26B0BD8F4E7BD868B40FF28
+BACKUP_FPR=9D420DD6E428C86CDC5C3016074118C010AD9BBA
 [[ -n "${LINEOS_SIGNING_KEY:-}" ]] || { echo "ERROR: LINEOS_SIGNING_KEY secret is missing" >&2; exit 1; }
 
 # makepkg refuses to run as root
@@ -21,8 +26,10 @@ useradd -m builder 2>/dev/null || true
 export GNUPGHOME=/tmp/lineos-gnupg
 rm -rf "$GNUPGHOME"; install -d -m 700 -o builder -g builder "$GNUPGHOME"
 printf '%s\n' "$LINEOS_SIGNING_KEY" | sudo -u builder env GNUPGHOME="$GNUPGHOME" gpg --batch --quiet --import
-sudo -u builder env GNUPGHOME="$GNUPGHOME" gpg --batch --list-secret-keys "$FPR" >/dev/null \
-    || { echo "ERROR: the signing key in LINEOS_SIGNING_KEY is not $FPR" >&2; exit 1; }
+FPR=$(sudo -u builder env GNUPGHOME="$GNUPGHOME" gpg --batch --with-colons --list-secret-keys \
+      | awk -F: '/^fpr/{print $10; exit}')
+[[ "$FPR" == "$MAIN_FPR" || "$FPR" == "$BACKUP_FPR" ]] \
+    || { echo "ERROR: the key in LINEOS_SIGNING_KEY ($FPR) is not a LineOS key" >&2; exit 1; }
 echo "==> signing key $FPR imported"
 work=/tmp/lineos-build
 rm -rf "$work"
@@ -58,13 +65,67 @@ for db in lineos.db lineos.files; do
 done
 rm -f "$repo/"*.old "$repo/"*.old.sig
 
+echo "==> test: the packages install on today's Arch Linux (dependencies still exist)"
+# trust the LineOS keys like an installed LineOS does (signatures are checked)
+pacman-key --init >/dev/null 2>&1
+pacman-key --add "$work/pkgbuilds/lineos-keyring/lineos.gpg" >/dev/null 2>&1
+pacman-key --lsign-key "$MAIN_FPR" >/dev/null 2>&1
+pacman-key --lsign-key "$BACKUP_FPR" >/dev/null 2>&1
+pacman -Sy >/dev/null 2>&1
+pacman -U --noconfirm --needed "$repo/"*.pkg.tar.zst >/tmp/lineos-install-test.log 2>&1 \
+    || { tail -30 /tmp/lineos-install-test.log; echo "ERROR: the LineOS packages do not install" >&2; exit 1; }
+for b in lineos-update lineos-update-notifier lineos-welcome lineos-branding; do
+    bash -n "/usr/bin/$b" || { echo "ERROR: /usr/bin/$b is broken" >&2; exit 1; }
+done
+echo "==> install test OK"
+
+# ---- Education Edition: [lineos-edu] -------------------------------------
+edu="$OUT/edu/x86_64"
+mkdir -p "$edu"
+for p in lineos-edu veyon; do
+    echo "==> building $p (Education Edition)"
+    # build dependencies of the package, installed as root (makepkg -d then)
+    (source "$work/pkgbuilds/$p/PKGBUILD"
+     deps=("${makedepends[@]}")
+     [[ $p == veyon ]] && deps+=("${depends[@]}")
+     [[ ${#deps[@]} -gt 0 ]] && pacman -S --noconfirm --needed "${deps[@]}" >/dev/null)
+    sudo -u builder env LINEOS_PKGVER="$LINEOS_PKGVER" PKGDEST="$work/out-edu" \
+        bash -c "cd '$work/pkgbuilds/$p' && makepkg -d -f --noconfirm"
+done
+cp "$work/out-edu/"*.pkg.tar.zst "$edu/"
+chown -R builder:builder "$OUT"
+for f in "$edu/"*.pkg.tar.zst; do
+    sudo -u builder env GNUPGHOME="$GNUPGHOME" gpg --batch --yes --detach-sign --no-armor --local-user "$FPR" "$f"
+done
+sudo -u builder env GNUPGHOME="$GNUPGHOME" repo-add --sign --key "$FPR" "$edu/lineos-edu.db.tar.gz" "$edu/"*.pkg.tar.zst
+for db in lineos-edu.db lineos-edu.files; do
+    rm -f "$edu/$db" "$edu/$db.sig"
+    cp "$edu/$db.tar.gz" "$edu/$db"
+    cp "$edu/$db.tar.gz.sig" "$edu/$db.sig"
+done
+rm -f "$edu/"*.old "$edu/"*.old.sig
+echo "==> test: the Education packages install"
+pacman -U --noconfirm --needed "$edu/"*.pkg.tar.zst >/tmp/lineos-edu-install-test.log 2>&1 \
+    || { tail -30 /tmp/lineos-edu-install-test.log; echo "ERROR: the Education packages do not install" >&2; exit 1; }
+for b in lineos-edu-apply lineos-edu-panel lineos-edu-shell; do
+    python3 -m py_compile "/usr/bin/$b" || { echo "ERROR: /usr/bin/$b is broken" >&2; exit 1; }
+done
+command -v veyon-cli >/dev/null || { echo "ERROR: veyon is not installed" >&2; exit 1; }
+echo "==> Education install test OK"
+
 echo "==> verifying every signature"
-for f in "$repo/"*.pkg.tar.zst "$repo/lineos.db" "$repo/lineos.files"; do
+for f in "$repo/"*.pkg.tar.zst "$repo/lineos.db" "$repo/lineos.files" \
+         "$edu/"*.pkg.tar.zst "$edu/lineos-edu.db" "$edu/lineos-edu.files"; do
     sudo -u builder env GNUPGHOME="$GNUPGHOME" gpg --batch --quiet --verify "$f.sig" "$f" 2>/dev/null \
         || { echo "ERROR: bad signature for ${f##*/}" >&2; exit 1; }
 done
-# the public key, for "lineos-update" on systems that do not have it yet
-sudo -u builder env GNUPGHOME="$GNUPGHOME" gpg --batch --armor --export "$FPR" > "$OUT/lineos.asc"
+# the main public key, for "lineos-update" on systems that do not have it yet
+# (from lineos-keyring, so it is published whichever key signs)
+kh=$(mktemp -d)
+gpg --homedir "$kh" --batch --quiet --import "$work/pkgbuilds/lineos-keyring/lineos.gpg"
+gpg --homedir "$kh" --batch --armor --export "$MAIN_FPR" > "$OUT/lineos.asc"
+gpg --homedir "$kh" --batch --armor --export "$BACKUP_FPR" > "$OUT/lineos-backup.asc"
+rm -rf "$kh"
 
 cat > "$OUT/index.html" << HTML
 <!DOCTYPE html>
@@ -78,9 +139,24 @@ cat > "$OUT/index.html" << HTML
 <pre>[lineos]
 SigLevel = Required
 Server = https://line-incorporated.github.io/lineiso/\$arch</pre>
+<p>Schools: <a href="edu/">LineOS Education Edition</a> has its own repository and update page.</p>
 <ul>
 $(cd "$repo" && for f in *.pkg.tar.zst; do echo "<li><a href=\"x86_64/$f\">$f</a></li>"; done)
 </ul>
 </body></html>
 HTML
-ls -l "$repo"
+# the Education Edition page (edu/site/index.html, its own update page)
+pkgs=$(cd "$edu" && for f in *.pkg.tar.zst; do
+    n=${f%-*-*.pkg.tar.zst}; v=${f#"$n"-}; v=${v%-*.pkg.tar.zst}
+    echo "<tr><td>$n</td><td>$v</td><td><a href=\"x86_64/$f\">download</a></td></tr>"; done)
+python3 - "$work/edu/site/index.html" "$OUT/edu/index.html" "$(date -u '+%Y-%m-%d %H:%M UTC')" "$pkgs" << 'PY'
+import sys
+src, dst, built, rows = sys.argv[1:5]
+t = open(src).read()
+table = "<table><tr><th>Package</th><th>Version</th><th></th></tr>\n" + rows + "\n</table>"
+open(dst, "w").write(t.replace("@BUILT@", built).replace("@PACKAGES@", table))
+PY
+mkdir -p "$OUT/screenshots"
+cp "$work/docs/screenshots/edu/"panel-*.png "$OUT/screenshots/" 2>/dev/null || true
+for f in "$OUT/screenshots/"panel-*.png; do [ -e "$f" ] && mv "$f" "$OUT/screenshots/edu-${f##*/}"; done
+ls -l "$repo" "$edu"

@@ -83,6 +83,28 @@ print(path + ": LineOS boot animation step present")
 PY
 done
 
+# ---- 3b. Edition page: LineOS or LineOS Education Edition (both install types)
+for f in "$C"/settings_*.conf "$C"/settings.conf; do
+    [[ -f "$f" ]] || continue
+    python3 - "$f" << 'PY'
+import re, sys
+p = sys.argv[1]; text = open(p).read()
+if "packagechooser@edition" not in text:
+    inst = ("- id:       edition\n  module:   packagechooser\n  config:   packagechooser_edition.conf\n"
+            "- id:       lineos_edition\n  module:   contextualprocess\n  config:   contextualprocess_lineos_edition.conf\n")
+    if re.search(r"^instances:\s*$", text, flags=re.M):
+        text = re.sub(r"^instances:\s*\n", lambda m: m.group(0) + inst, text, count=1, flags=re.M)
+    else:
+        text = re.sub(r"^(sequence:)", "instances:\n" + inst + r"\1", text, count=1, flags=re.M)
+    # the page right after the welcome page; the step just before unmounting
+    text, n1 = re.subn(r"^([ \t]*)- welcome(@\S+)?[ \t]*$", r"\g<0>\n\1- packagechooser@edition", text, count=1, flags=re.M)
+    text, n2 = re.subn(r"^([ \t]*)- umount[ \t]*$", r"\1- contextualprocess@lineos_edition\n\g<0>", text, count=1, flags=re.M)
+    if n1 != 1 or n2 != 1:
+        print("[lineos-calamares-branding] WARNING: %s: Edition page not added (welcome %d, umount %d)" % (p, n1, n2))
+    open(p, "w").write(text)
+PY
+done
+
 # ---- 4. user-visible names in modules ------------------------------------
 [[ -f "$M/bootloader.conf" ]] && sed -i 's/^efiBootloaderId:.*/efiBootloaderId: "lineos"/' "$M/bootloader.conf"
 # quiet boot like the live ISO, so the LineOS boot animation is not covered by
@@ -108,6 +130,40 @@ if [[ -f "$M/packagechooser.conf" ]]; then
            -e 's/EndeavourOS/LineOS/g' \
            -e 's#"/etc/calamares/de_images/endeavouros.png"#"/etc/calamares/branding/lineos/welcome.png"#' "$M/packagechooser.conf"
     rm -f "$C/de_images/endeavouros.png"
+    # every desktop: the LineOS look instead of the EndeavourOS themes
+    # (lineos-branding supplies the settings, these are the theme packages)
+    python3 - "$M/packagechooser.conf" << 'PY'
+import re, sys
+path = sys.argv[1]
+text = open(path).read()
+swap = {
+    "arc-gtk-theme-eos": ["adw-gtk-theme"],
+    "eos-qogir-icons": ["papirus-icon-theme"],
+    "eos-lightdm-slick-theme": [],
+    "endeavouros-xfce4-terminal-colors": [],
+    "eos-settings-gnome": [], "eos-settings-xfce4": ["xorg-xrandr"], "eos-settings-cinnamon": [],
+    "eos-settings-mate": [], "eos-settings-budgie": [], "eos-settings-i3wm": [],
+    # LXQt and LXDE: the LineOS login screen (LightDM) instead of SDDM / LXDM
+    "eos-settings-lxqt": ["openbox", "lightdm", "lightdm-slick-greeter", "adw-gtk-theme", "papirus-icon-theme"],
+    "eos-sddm-theme": [],
+    "eos-settings-lxde": ["lightdm", "lightdm-slick-greeter"],
+    "eos-lxdm-gtk3": [],
+    # LXDE: dunst shows the LineOS notifications (updates) in LineOS colours
+    "notification-daemon": ["dunst"],
+}
+def repl(m):
+    indent, pkg = m.group(1), m.group(2)
+    if pkg not in swap:
+        return m.group(0)
+    return "".join(f"{indent}- {p}\n" for p in swap[pkg])
+text = re.sub(r"^([ \t]*)- ([A-Za-z0-9@._+-]+)[ \t]*\n", repl, text, flags=re.M)
+text = re.sub(r'name: "(EndeavourOS|LineOS) settings"', 'name: "LineOS look"', text)
+text = text.replace('description: "Unselect to install vanilla."',
+                    'description: "LineOS theme, icons and login screen. Unselect for the plain desktop."')
+left = sorted(set(re.findall(r"^\s*- ((?:eos|endeavouros|arc-gtk-theme-eos)[A-Za-z0-9._+-]*)\s*$", text, flags=re.M)))
+open(path, "w").write(text)
+print("packagechooser.conf: LineOS look for every desktop" + (" (EndeavourOS packages left: %s)" % " ".join(left) if left else ""))
+PY
 fi
 if [[ -f "$M/netinstall.yaml" ]]; then
     # online: no EndeavourOS-branded apps or artwork; add the LineOS essentials instead

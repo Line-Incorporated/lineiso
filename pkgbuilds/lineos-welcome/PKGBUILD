@@ -6,12 +6,12 @@
 pkgname=lineos-welcome
 pkgver=${LINEOS_PKGVER:-1.0}
 pkgrel=1
-pkgdesc="LineOS Welcome app and the lineos-update command"
+pkgdesc="LineOS Welcome app, the lineos-update command and the update notifier"
 arch=('any')
 url="https://lineinc.ro"
 license=('LicenseRef-LineInc')
-depends=('bash' 'yad' 'curl' 'python' 'sudo')
-optdepends=('konsole: terminal for updates'
+depends=('bash' 'yad' 'curl' 'python' 'sudo' 'libnotify' 'pacman-contrib' 'lineos-branding')
+optdepends=('konsole: terminal for updates (any desktop terminal works, see lineos-terminal)'
             'reflector: rank the fastest mirrors'
             'yay: also update AUR packages')
 
@@ -19,6 +19,15 @@ package() {
     cd "$startdir/../../airootfs"
     install -Dm755 usr/bin/lineos-welcome  "$pkgdir/usr/bin/lineos-welcome"
     install -Dm755 usr/bin/lineos-update   "$pkgdir/usr/bin/lineos-update"
+    # update notifier: systemd user timer, on for every user
+    install -Dm755 usr/bin/lineos-update-notifier "$pkgdir/usr/bin/lineos-update-notifier"
+    install -Dm644 usr/lib/systemd/user/lineos-update-notifier.service \
+                   "$pkgdir/usr/lib/systemd/user/lineos-update-notifier.service"
+    install -Dm644 usr/lib/systemd/user/lineos-update-notifier.timer \
+                   "$pkgdir/usr/lib/systemd/user/lineos-update-notifier.timer"
+    install -d "$pkgdir/usr/lib/systemd/user/timers.target.wants"
+    ln -s ../lineos-update-notifier.timer \
+          "$pkgdir/usr/lib/systemd/user/timers.target.wants/lineos-update-notifier.timer"
     install -Dm644 usr/share/applications/lineos-welcome.desktop \
                    "$pkgdir/usr/share/applications/lineos-welcome.desktop"
     install -Dm644 etc/skel/.config/autostart/lineos-welcome.desktop \

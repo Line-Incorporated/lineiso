@@ -1,0 +1,23 @@
+# LineOS i3status - Line Inc. (https://lineinc.ro)
+general {
+    colors = true
+    color_good = "#39c653"
+    color_degraded = "#e5b84d"
+    color_bad = "#e5484d"
+    interval = 5
+}
+order += "wireless _first_"
+order += "ethernet _first_"
+order += "battery all"
+order += "disk /"
+order += "memory"
+order += "volume master"
+order += "tztime local"
+
+wireless _first_ { format_up = "W: %essid %quality" format_down = "" }
+ethernet _first_ { format_up = "E: %ip" format_down = "" }
+battery all { format = "%status %percentage" format_down = "" last_full_capacity = true }
+disk "/" { format = "Disk %avail" }
+memory { format = "RAM %used" threshold_degraded = "10%" format_degraded = "RAM %free free" }
+volume master { format = "Vol %volume" format_muted = "Vol muted" }
+tztime local { format = "LineOS  %a %d %b  %H:%M" }

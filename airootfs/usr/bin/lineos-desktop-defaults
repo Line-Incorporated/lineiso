@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+#
+# LineOS - Copyright (c) Line Inc. All rights reserved. - https://lineinc.ro
+#
+# Runs once per user and desktop at login (/etc/xdg/autostart): puts the
+# LineOS look on the settings that a desktop keeps only per user. The
+# system-wide LineOS defaults (wallpaper, theme, icons, start button) are set
+# by lineos-branding; this only fills the gaps. Nothing the user has already
+# changed is touched, and it never runs again for that desktop afterwards.
+
+WALL=/usr/share/lineos/backgrounds/lineos-wallpaper-01.jpg
+desk="${XDG_CURRENT_DESKTOP:-unknown}"
+desk="${desk%%:*}"; desk="${desk,,}"
+state="${XDG_CONFIG_HOME:-$HOME/.config}/lineos"
+done_file="$state/desktop-defaults-$desk"
+[[ -e $done_file ]] && exit 0
+mkdir -p "$state"
+
+# GTK 4 / libadwaita apps outside GNOME: LineOS green accent
+gtk4_accent() {
+    local css="${XDG_CONFIG_HOME:-$HOME/.config}/gtk-4.0/gtk.css"
+    [[ -e $css ]] && return 0
+    mkdir -p "${css%/*}"
+    cat /usr/share/themes/LineOS-Dark/gtk-4.0/gtk.css > "$css"
+}
+
+case $desk in
+xfce)
+    gtk4_accent
+    # xfdesktop keeps the wallpaper per monitor and stores nothing until the
+    # user changes it: create the setting for every connected screen
+    sleep 3
+    outs=""
+    command -v xrandr >/dev/null 2>&1 && outs=$(xrandr --query 2>/dev/null | awk '$2 == "connected" {print $1}')
+    if [[ -z $outs ]]; then
+        # no xrandr: kernel connector names (eDP-1, HDMI-A-1, Virtual-1, ...)
+        for c in /sys/class/drm/card*-*/status; do
+            [[ $(cat "$c" 2>/dev/null) == connected ]] || continue
+            n=${c%/status}; n=${n##*/card[0-9]-}
+            outs+=" $n ${n//-/} ${n/HDMI-A-/HDMI-}"
+        done
+    fi
+    outs+=" $(xfconf-query -c xfce4-desktop -l 2>/dev/null | sed -n 's#^/backdrop/screen0/monitor\([^/]*\)/.*#\1#p' | sort -u)"
+    for o in $outs screen default; do
+        for w in 0 1 2 3; do
+            p="/backdrop/screen0/monitor$o/workspace$w"
+            case "$(xfconf-query -c xfce4-desktop -p "$p/last-image" 2>/dev/null)" in
+                ""|/usr/share/backgrounds/xfce/*)
+                    xfconf-query -c xfce4-desktop -p "$p/last-image" -n -t string -s "$WALL"
+                    xfconf-query -c xfce4-desktop -p "$p/image-style" -n -t int -s 5 ;;
+            esac
+        done
+    done
+    ;;
+x-cinnamon|cinnamon|mate|budgie|lxqt|lxde|i3)
+    gtk4_accent
+    ;;
+esac
+: > "$done_file"
+exit 0

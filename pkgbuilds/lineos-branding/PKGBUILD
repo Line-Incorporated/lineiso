@@ -9,14 +9,16 @@
 pkgname=lineos-branding
 pkgver=${LINEOS_PKGVER:-1.0}
 pkgrel=1
-pkgdesc="LineOS branding: os-release, wallpapers, icons, avatars, Plasma look and feel, login screen, boot animation"
+pkgdesc="LineOS branding: os-release, wallpapers, icons, avatars, Plasma look and feel, LineOS look for GNOME/Xfce/Cinnamon/MATE/Budgie/LXQt/LXDE/i3, login screen, boot animation"
 arch=('any')
 url="https://lineinc.ro"
 license=('LicenseRef-LineInc')
 depends=('bash' 'lineos-keyring')
 optdepends=('plymouth: LineOS boot animation'
             'yad: boot animation settings window'
-            'fastfetch: system info with the Line Inc. logo')
+            'fastfetch: system info with the Line Inc. logo'
+            'adw-gtk-theme: base of the LineOS Dark theme (GNOME, Xfce, Cinnamon, MATE, Budgie, LXDE, i3)'
+            'papirus-icon-theme: base of the LineOS icon theme')
 install=lineos-branding.install
 
 # files and folders of airootfs/ that belong to an installed LineOS
@@ -39,6 +41,22 @@ _files=(
     usr/share/pixmaps
     usr/share/plymouth/themes/lineos
     usr/share/plymouth/themes/lineos-spinner
+    usr/bin/lineos-terminal
+    usr/bin/lineos-desktop-defaults
+    usr/share/icons/LineOS
+    usr/share/themes/LineOS-Dark
+    usr/share/backgrounds/lineos
+    usr/share/gnome-background-properties/lineos.xml
+    usr/share/cinnamon-background-properties/lineos.xml
+    usr/share/mate-background-properties/lineos.xml
+    usr/share/glib-2.0/schemas/99_lineos.gschema.override
+    usr/share/lineos/i3
+    etc/xdg/i3/config
+    etc/xdg/i3status/config
+    etc/dunst/dunstrc.d/50-lineos.conf
+    etc/xdg/autostart/lineos-desktop-defaults.desktop
+    etc/xdg/gtk-3.0/settings.ini
+    etc/xdg/gtk-4.0/settings.ini
     etc/xdg/kdeglobals
     etc/xdg/ksmserverrc
     etc/xdg/fastfetch
@@ -59,7 +77,7 @@ package() {
     done
     # fastfetch config for new users
     install -Dm644 etc/xdg/fastfetch/config.jsonc "$pkgdir/etc/skel/.config/fastfetch/config.jsonc"
-    chmod 755 "$pkgdir/usr/bin/lineos-branding" "$pkgdir/usr/bin/lineos-boot-animation" "$pkgdir/usr/lib/lineos/boot-animation-wait"
+    chmod 755 "$pkgdir/usr/bin/lineos-branding" "$pkgdir/usr/bin/lineos-boot-animation" "$pkgdir/usr/bin/lineos-terminal" "$pkgdir/usr/bin/lineos-desktop-defaults" "$pkgdir/usr/lib/lineos/boot-animation-wait"
     find "$pkgdir" -type d -exec chmod 755 {} +
     find "$pkgdir" -type f ! -path "*/usr/bin/*" ! -path "*/usr/lib/lineos/*" -exec chmod 644 {} +
 }

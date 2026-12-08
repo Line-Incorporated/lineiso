@@ -1,0 +1,79 @@
+# LineOS desktop defaults - Line Inc. (https://lineinc.ro)
+# Defaults only: what users change in the settings stays. Every section is
+# limited to its own desktop, so Plasma (the LineOS default) is not affected.
+# Named 99_ so it comes after the Arch Linux defaults (30_org.archlinux.*).
+
+# ---- GNOME ----------------------------------------------------------------
+[org.gnome.desktop.background:GNOME]
+picture-uri='file:///usr/share/lineos/backgrounds/lineos-wallpaper-01.jpg'
+picture-uri-dark='file:///usr/share/lineos/backgrounds/lineos-wallpaper-01.jpg'
+picture-options='zoom'
+primary-color='#121416'
+
+[org.gnome.desktop.screensaver:GNOME]
+picture-uri='file:///usr/share/lineos/backgrounds/lineos-wallpaper-01.jpg'
+picture-options='zoom'
+primary-color='#121416'
+
+[org.gnome.desktop.interface:GNOME]
+color-scheme='prefer-dark'
+accent-color='green'
+gtk-theme='LineOS-Dark'
+
+[org.gnome.login-screen]
+logo='/usr/share/lineos/eos-artwork/logo-text.png'
+
+# ---- Budgie (also reads the GNOME keys) -----------------------------------
+[org.gnome.desktop.background:Budgie]
+picture-uri='file:///usr/share/lineos/backgrounds/lineos-wallpaper-01.jpg'
+picture-uri-dark='file:///usr/share/lineos/backgrounds/lineos-wallpaper-01.jpg'
+picture-options='zoom'
+primary-color='#121416'
+
+[org.gnome.desktop.screensaver:Budgie]
+picture-uri='file:///usr/share/lineos/backgrounds/lineos-wallpaper-01.jpg'
+
+[org.gnome.desktop.interface:Budgie]
+color-scheme='prefer-dark'
+accent-color='green'
+gtk-theme='LineOS-Dark'
+icon-theme='LineOS'
+
+# ---- Cinnamon -------------------------------------------------------------
+[org.cinnamon]
+system-icon='/usr/share/icons/hicolor/256x256/apps/lineos.png'
+
+[org.cinnamon.desktop.background]
+picture-uri='file:///usr/share/lineos/backgrounds/lineos-wallpaper-01.jpg'
+picture-options='zoom'
+primary-color='#121416'
+
+[org.cinnamon.desktop.interface]
+gtk-theme='LineOS-Dark'
+icon-theme='LineOS'
+
+[org.cinnamon.desktop.wm.preferences]
+theme='LineOS-Dark'
+
+[org.cinnamon.theme]
+name='LineOS-Dark'
+
+[org.x.apps.portal]
+color-scheme='prefer-dark'
+
+# ---- MATE -----------------------------------------------------------------
+[org.mate.background]
+picture-filename='/usr/share/lineos/backgrounds/lineos-wallpaper-01.jpg'
+picture-options='zoom'
+primary-color='#121416'
+
+[org.mate.interface]
+gtk-theme='LineOS-Dark'
+icon-theme='LineOS'
+gtk-color-scheme='prefer-dark'
+
+[org.mate.Marco.general]
+theme='BlackMATE'
+
+[org.mate.panel.menubar]
+icon-name='start-here'

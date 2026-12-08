@@ -1,0 +1,12 @@
+# LineOS Education Edition: package updates replace program files and their
+# permissions; put the students' rules back on (Line Inc., https://lineinc.ro)
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = *
+
+[Action]
+Description = Applying the LineOS Education rules...
+When = PostTransaction
+Exec = /usr/sbin/lineos-edu-apply --quiet

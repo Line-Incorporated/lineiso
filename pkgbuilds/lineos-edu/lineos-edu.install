@@ -1,0 +1,9 @@
+post_install() {
+    echo "  LineOS Education Edition installed. Turn it on with: sudo lineos-edu-enable"
+}
+post_upgrade() {
+    [ -e /etc/lineos-edu/enabled ] && /usr/bin/lineos-edu-apply --quiet || true
+}
+pre_remove() {
+    [ -e /etc/lineos-edu/enabled ] && /usr/bin/lineos-edu-enable --disable >/dev/null 2>&1 || true
+}

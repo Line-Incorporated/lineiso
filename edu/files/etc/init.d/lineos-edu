@@ -1,0 +1,15 @@
+#!/sbin/openrc-run
+# LineOS Lite Education Edition rules - Line Inc. (https://lineinc.ro)
+description="LineOS Education Edition rules"
+
+depend() {
+	need localmount
+	before xdm lightdm display-manager
+}
+
+start() {
+	[ -e /etc/lineos-edu/enabled ] || return 0
+	ebegin "Applying the LineOS Education rules"
+	/usr/sbin/lineos-edu-apply --boot --quiet
+	eend $?
+}

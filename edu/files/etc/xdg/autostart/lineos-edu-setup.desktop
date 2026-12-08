@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=LineOS Education setup
+Exec=/usr/bin/lineos-edu-firstrun
+TryExec=/usr/bin/lineos-edu-firstrun
+NoDisplay=true
+X-GNOME-Autostart-Phase=Applications
+X-KDE-autostart-after=panel

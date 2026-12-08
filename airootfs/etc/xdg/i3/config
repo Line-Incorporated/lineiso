@@ -1,0 +1,131 @@
+# LineOS i3 configuration - Line Inc. (https://lineinc.ro)
+# Your own copy: cp /etc/xdg/i3/config ~/.config/i3/config and edit it there.
+# Keys: Super = mod. Super+Enter terminal, Super+D apps, Super+Shift+Q close,
+# Super+1..0 workspaces, Super+Shift+E log out, Super+Escape lock.
+
+set $mod Mod4
+font pango:DejaVu Sans 10
+floating_modifier $mod
+tiling_drag modifier titlebar
+default_border pixel 2
+default_floating_border normal
+gaps inner 6
+
+# ---- LineOS colours -------------------------------------------------------
+set $green   #39c653
+set $bg      #121416
+set $bg2     #1e2124
+set $fg      #f0f2f4
+set $dim     #8a9096
+# class                 border  backgr. text    indicator child_border
+client.focused          $green  $green  #ffffff $green    $green
+client.focused_inactive $bg2    $bg2    $fg     $bg2      $bg2
+client.unfocused        $bg     $bg     $dim    $bg       $bg
+client.urgent           #e5484d #e5484d #ffffff #e5484d   #e5484d
+client.background       $bg
+
+# ---- start-up -------------------------------------------------------------
+exec --no-startup-id feh --no-fehbg --bg-fill /usr/share/lineos/backgrounds/lineos-wallpaper-01.jpg
+exec --no-startup-id /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1
+exec --no-startup-id xss-lock --transfer-sleep-lock -- i3lock --nofork --color=121416
+exec --no-startup-id nm-applet
+exec --no-startup-id numlockx on
+exec --no-startup-id dunst
+exec --no-startup-id dex --autostart --environment i3
+exec --no-startup-id /usr/bin/lineos-desktop-defaults
+
+# ---- keys -----------------------------------------------------------------
+bindsym $mod+Return exec lineos-terminal
+bindsym $mod+d exec --no-startup-id rofi -show drun -show-icons -theme /usr/share/lineos/i3/lineos.rasi
+bindsym $mod+Tab exec --no-startup-id rofi -show window -show-icons -theme /usr/share/lineos/i3/lineos.rasi
+bindsym $mod+Shift+q kill
+bindsym $mod+Escape exec --no-startup-id i3lock --color=121416
+bindsym Print exec --no-startup-id scrot "$HOME/Pictures/Screenshot_%Y-%m-%d_%H-%M-%S.png"
+bindsym XF86AudioRaiseVolume exec --no-startup-id wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+
+bindsym XF86AudioLowerVolume exec --no-startup-id wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-
+bindsym XF86AudioMute exec --no-startup-id wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle
+bindsym XF86MonBrightnessUp exec --no-startup-id brightnessctl set 5%+
+bindsym XF86MonBrightnessDown exec --no-startup-id brightnessctl set 5%-
+
+bindsym $mod+Left focus left
+bindsym $mod+Down focus down
+bindsym $mod+Up focus up
+bindsym $mod+Right focus right
+bindsym $mod+Shift+Left move left
+bindsym $mod+Shift+Down move down
+bindsym $mod+Shift+Up move up
+bindsym $mod+Shift+Right move right
+bindsym $mod+h split h
+bindsym $mod+v split v
+bindsym $mod+f fullscreen toggle
+bindsym $mod+s layout stacking
+bindsym $mod+w layout tabbed
+bindsym $mod+e layout toggle split
+bindsym $mod+Shift+space floating toggle
+bindsym $mod+space focus mode_toggle
+bindsym $mod+a focus parent
+
+set $ws1 "1"
+set $ws2 "2"
+set $ws3 "3"
+set $ws4 "4"
+set $ws5 "5"
+set $ws6 "6"
+set $ws7 "7"
+set $ws8 "8"
+set $ws9 "9"
+set $ws10 "10"
+bindsym $mod+1 workspace number $ws1
+bindsym $mod+2 workspace number $ws2
+bindsym $mod+3 workspace number $ws3
+bindsym $mod+4 workspace number $ws4
+bindsym $mod+5 workspace number $ws5
+bindsym $mod+6 workspace number $ws6
+bindsym $mod+7 workspace number $ws7
+bindsym $mod+8 workspace number $ws8
+bindsym $mod+9 workspace number $ws9
+bindsym $mod+0 workspace number $ws10
+bindsym $mod+Shift+1 move container to workspace number $ws1
+bindsym $mod+Shift+2 move container to workspace number $ws2
+bindsym $mod+Shift+3 move container to workspace number $ws3
+bindsym $mod+Shift+4 move container to workspace number $ws4
+bindsym $mod+Shift+5 move container to workspace number $ws5
+bindsym $mod+Shift+6 move container to workspace number $ws6
+bindsym $mod+Shift+7 move container to workspace number $ws7
+bindsym $mod+Shift+8 move container to workspace number $ws8
+bindsym $mod+Shift+9 move container to workspace number $ws9
+bindsym $mod+Shift+0 move container to workspace number $ws10
+
+bindsym $mod+Shift+c reload
+bindsym $mod+Shift+r restart
+bindsym $mod+Shift+e exec --no-startup-id i3-nagbar -t warning -m 'Log out of LineOS?' -B 'Log out' 'i3-msg exit'
+
+mode "resize" {
+    bindsym Left resize shrink width 10 px or 10 ppt
+    bindsym Down resize grow height 10 px or 10 ppt
+    bindsym Up resize shrink height 10 px or 10 ppt
+    bindsym Right resize grow width 10 px or 10 ppt
+    bindsym Return mode "default"
+    bindsym Escape mode "default"
+}
+bindsym $mod+r mode "resize"
+
+# ---- LineOS bar -----------------------------------------------------------
+bar {
+    position top
+    status_command i3status
+    tray_output primary
+    font pango:DejaVu Sans 10
+    separator_symbol " · "
+    colors {
+        background $bg
+        statusline $fg
+        separator  $dim
+        #                  border  backgr. text
+        focused_workspace  $green  $green  #ffffff
+        active_workspace   $bg2    $bg2    $fg
+        inactive_workspace $bg     $bg     $dim
+        urgent_workspace   #e5484d #e5484d #ffffff
+        binding_mode       $green  $green  #ffffff
+    }
+}

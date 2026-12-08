@@ -1,0 +1,31 @@
+# LineOS Education Edition - Copyright (c) Line Inc. All rights reserved.
+# https://lineinc.ro
+#
+# Student and administrator accounts, the LineOS Education Panel, the
+# student terminal gate and the classroom rules. The same files as LineOS
+# Lite Education Edition (edu/files of this repository).
+
+pkgname=lineos-edu
+pkgver=${LINEOS_PKGVER:-1.0}
+pkgrel=1
+pkgdesc="LineOS Education Edition: student accounts, Education Panel, terminal control, classroom (Veyon)"
+arch=('any')
+url="https://lineinc.ro"
+license=('LicenseRef-LineInc')
+depends=('python' 'python-gobject' 'gtk3' 'polkit' 'acl' 'sudo' 'lineos-branding')
+optdepends=('veyon: classroom - the teacher sees and controls the student computers'
+            'grub: boot menu password'
+            'networkmanager: family web filter (DNS)')
+install=lineos-edu.install
+
+package() {
+    cd "$startdir/../../edu/files"
+    # Arch: /usr/sbin is /usr/bin; OpenRC files are for LineOS Lite only
+    find . -type f ! -path './etc/init.d/*' | while read -r f; do
+        dest=${f#./}
+        case $dest in usr/sbin/*) dest=usr/bin/${dest#usr/sbin/} ;; esac
+        mode=644
+        [[ -x $f ]] && mode=755
+        install -Dm$mode "$f" "$pkgdir/$dest"
+    done
+}

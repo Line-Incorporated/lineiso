@@ -1,0 +1,12 @@
+[Unit]
+Description=Check for LineOS updates (a few minutes after login, then every 6 hours)
+Documentation=https://lineinc.ro
+
+[Timer]
+OnStartupSec=5min
+OnUnitActiveSec=6h
+RandomizedDelaySec=10min
+Persistent=false
+
+[Install]
+WantedBy=timers.target

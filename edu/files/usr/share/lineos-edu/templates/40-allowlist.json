@@ -1,0 +1,10 @@
+{
+  "name": "Terminal lessons (allowed commands only)",
+  "description": "The terminal runs only the commands on the allowed list - good for learning the command line safely.",
+  "policy": {
+    "terminal": {"mode": "allowlist",
+                 "allowed": ["ls", "cd", "pwd", "cat", "less", "head", "tail", "echo", "clear", "date", "cal",
+                             "mkdir", "rmdir", "touch", "cp", "mv", "rm", "nano", "grep", "wc", "sort", "whoami",
+                             "uname", "fastfetch", "python3"]}
+  }
+}

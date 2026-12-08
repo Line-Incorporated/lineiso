@@ -1,0 +1,197 @@
+#!/usr/bin/env python3
+#
+# LineOS Education Edition - Copyright (c) Line Inc. All rights reserved.
+# https://lineinc.ro
+#
+# The login shell of student accounts. In a terminal window it does what the
+# administrator chose in the Education Panel (policy "terminal.mode"):
+#   off        the terminal is turned off
+#   ask        the administrator's password opens the terminal
+#   allowlist  only the allowed commands run (no pipes, no redirections)
+#   open       a normal terminal (banned programs stay blocked)
+# Everything that is not an interactive terminal (the desktop login, apps that
+# run shell commands) goes straight to the normal shell, so the desktop works.
+
+import os
+import shlex
+import subprocess
+import sys
+
+sys.path.insert(0, "/usr/lib/lineos-edu")
+try:
+    import lineosedu as E
+except ImportError:
+    E = None
+
+REAL_SHELL = "/bin/bash" if os.path.exists("/bin/bash") else "/bin/sh"
+GREEN, BOLD, DIM, RED, RESET = "\033[1;32m", "\033[1m", "\033[2m", "\033[1;31m", "\033[0m"
+META = set(";|&<>`$(){}\\\n")
+BUILTINS = {"cd", "exit", "logout", "help", "clear", "commands"}
+
+
+def passthrough():
+    """Not an interactive terminal: behave exactly like the normal shell."""
+    args = sys.argv[1:]
+    name = "-" + os.path.basename(REAL_SHELL) if sys.argv[0].startswith("-") else REAL_SHELL
+    os.execv(REAL_SHELL, [name] + args)
+
+
+def interactive():
+    if len(sys.argv) > 1 and sys.argv[1] not in ("-l", "--login", "-i"):
+        return False
+    return sys.stdin.isatty() and sys.stdout.isatty()
+
+
+def open_shell(note=None):
+    if note:
+        print(note)
+    login = sys.argv[0].startswith("-") or "-l" in sys.argv or "--login" in sys.argv
+    name = "-" + os.path.basename(REAL_SHELL) if login else REAL_SHELL
+    os.execv(REAL_SHELL, [name, "-i"] if not login else [name])
+
+
+def banner(text):
+    print("%s%s%s  %s" % (GREEN, E.product() if E else "LineOS Education Edition", RESET, text))
+
+
+def ask_password(policy):
+    admins = E.admins() if E else []
+    if not admins:
+        print(RED + "No administrator account found on this computer." + RESET)
+        return False
+    admin = admins[0]
+    banner("The terminal is locked by your administrator.")
+    print("An administrator can open it with their password.\n")
+    for _ in range(3):
+        try:
+            who = input("Administrator account [%s]: " % admin).strip() or admin
+        except (EOFError, KeyboardInterrupt):
+            print()
+            return False
+        if who not in admins:
+            print(RED + "%s is not an administrator of this computer." % who + RESET)
+            continue
+        # su checks the administrator's password (PAM); nothing runs as them
+        rc = subprocess.call(["su", "-s", "/bin/sh", "-c", "exit 0", who])
+        if rc == 0:
+            return True
+        print(RED + "Wrong password." + RESET)
+    return False
+
+
+def allowed(words, policy):
+    """True when the command line is on the allowed list (or an administrator
+    command the policy lets the student run)."""
+    t = policy["terminal"]
+    for entry in t["allowed"] + t["admin_commands"]:
+        e = entry.split()
+        if not e:
+            continue
+        if words[: len(e)] == e:
+            # a single word allows any arguments; "sudo pacman -Syu" only exactly that
+            if len(e) == 1 or len(words) == len(e):
+                return True
+    return False
+
+
+def show_commands(policy):
+    t = policy["terminal"]
+    print(BOLD + "Commands you can use:" + RESET)
+    print("  " + "  ".join(sorted(set(t["allowed"]))))
+    if t["admin_commands"]:
+        print(BOLD + "Administrator commands you may run:" + RESET)
+        for c in t["admin_commands"]:
+            print("  " + c)
+    print(DIM + "Built in: cd, clear, commands, help, exit" + RESET)
+
+
+def allowlist_shell(policy):
+    try:
+        import readline  # noqa: F401  (history and line editing)
+    except ImportError:
+        pass
+    banner("Only the commands your administrator allowed can run here.")
+    print("Type %scommands%s to see them, %sexit%s to close.\n" % (BOLD, RESET, BOLD, RESET))
+    user = os.environ.get("USER") or "student"
+    host = os.uname().nodename
+    while True:
+        cwd = os.getcwd().replace(os.path.expanduser("~"), "~", 1)
+        try:
+            line = input("\001%s\002%s@%s\001%s\002:%s$ " % (GREEN, user, host, RESET, cwd))
+        except EOFError:
+            print()
+            return
+        except KeyboardInterrupt:
+            print()
+            continue
+        line = line.strip()
+        if not line:
+            continue
+        if any(c in META for c in line):
+            print(RED + "Pipes, redirections and variables are not allowed in this terminal." + RESET)
+            continue
+        try:
+            words = shlex.split(line)
+        except ValueError as e:
+            print(RED + str(e) + RESET)
+            continue
+        cmd = words[0]
+        if cmd in ("exit", "logout"):
+            return
+        if cmd == "help" or cmd == "commands":
+            show_commands(policy)
+            continue
+        if cmd == "clear":
+            subprocess.call(["clear"])
+            continue
+        if cmd == "cd":
+            try:
+                os.chdir(os.path.expanduser(words[1] if len(words) > 1 else "~"))
+            except OSError as e:
+                print(RED + "cd: " + e.strerror + RESET)
+            continue
+        if "/" in cmd or not allowed(words, policy):
+            print(RED + "%s: not allowed on this computer." % cmd + RESET + " Type 'commands' to see what you can use.")
+            continue
+        try:
+            subprocess.call(words)
+        except FileNotFoundError:
+            print(RED + "%s: command not found" % cmd + RESET)
+        except PermissionError:
+            print(RED + "%s: blocked by your administrator" % cmd + RESET)
+        except KeyboardInterrupt:
+            print()
+
+
+def main():
+    if E is None or not interactive():
+        passthrough()
+    try:
+        import grp
+        in_student_group = os.getgid() == grp.getgrnam(E.STUDENT_GROUP).gr_gid or \
+            grp.getgrnam(E.STUDENT_GROUP).gr_gid in os.getgroups()
+    except KeyError:
+        in_student_group = False
+    if not in_student_group or not os.path.exists(E.ENABLED):
+        open_shell()
+    policy = E.load_policy()
+    mode = policy["terminal"]["mode"]
+    if mode == "open":
+        open_shell()
+    if mode == "ask":
+        if ask_password(policy):
+            open_shell(GREEN + "Terminal opened by the administrator." + RESET)
+        return 1
+    if mode == "allowlist":
+        allowlist_shell(policy)
+        return 0
+    banner("The terminal is turned off on this computer by your administrator.")
+    try:
+        input(DIM + "Press Enter to close." + RESET)
+    except (EOFError, KeyboardInterrupt):
+        pass
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

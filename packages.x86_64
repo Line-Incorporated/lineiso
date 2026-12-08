@@ -17,7 +17,6 @@ less
 linux
 linux-firmware
 linux-firmware-marvell
-linux-headers
 logrotate
 lsb-release
 man-db
@@ -200,7 +199,6 @@ fsarchiver
 gpart
 gparted
 grsync
-hardinfo2
 partitionmanager
 hdparm
 wl-clipboard
@@ -234,7 +232,6 @@ kio-fuse
 konsole
 kscreen
 kwallet-pam
-kwayland-integration
 libappindicator
 okular
 plasma-browser-integration
@@ -262,8 +259,8 @@ meld
 cantarell-fonts
 noto-fonts
 noto-fonts-emoji
-noto-fonts-cjk
-noto-fonts-extra
+# CJK text: WenQuanYi Micro Hei (1.7 MiB) instead of noto-fonts-cjk (190 MiB)
+wqy-microhei
 ttf-bitstream-vera
 ttf-dejavu
 ttf-liberation
@@ -278,7 +275,6 @@ eos-rankmirrors
 rate-mirrors
 reflector-simple
 yay
-paru
 
 ## Calamares installer
 # calamares: no longer in the EndeavourOS repo; prepare.sh builds it from
