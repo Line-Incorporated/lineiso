@@ -141,10 +141,13 @@ def students():
         return []
 
 
+ADMIN_GROUP = "wheel"   # the administrators, on LineOS and LineOS Lite
+
+
 def admins():
     """Users that may administer this computer (wheel group)."""
     try:
-        members = [u for u in grp.getgrnam("wheel").gr_mem if u not in students()]
+        members = [u for u in grp.getgrnam(ADMIN_GROUP).gr_mem if u not in students()]
     except KeyError:
         return []
     # real administrator accounts first (Alpine also lists root in wheel)

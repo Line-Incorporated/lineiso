@@ -52,6 +52,7 @@ xfsprogs
 efibootmgr
 efitools
 plymouth
+zram-generator
 
 # HARDWARE
 
