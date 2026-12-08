@@ -14,6 +14,11 @@ import QtQuick 2.15
 import QtQuick.Controls 2.15
 import QtQuick.Layouts 1.3
 
+// the root item fills the page: a bare Column has no parent to centre in,
+// it sat in the top-left corner over a white page
+Rectangle {
+    color: "#2a2e32"
+
 Column {
     id: column
     anchors.centerIn: parent
@@ -30,8 +35,9 @@ Column {
         color: "#2a2e32"
         border.width: 0
         Text {
-            height: 25
+            width: parent.width - 20
             anchors.centerIn: parent
+            horizontalAlignment: Text.AlignHCenter
             text: qsTr("Please select a <strong>bootloader</strong> option for your install, or leave the already selected default option, <strong>Systemd-boot</strong>.")
             font.pointSize: 11
             color: "#ffffff"
@@ -216,4 +222,5 @@ Column {
             }
         }
     }
+}
 }
