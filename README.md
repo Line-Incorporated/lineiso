@@ -187,8 +187,12 @@ LineOS for schools. There are two kinds of accounts on every computer: the **adm
 | ![First login](docs/screenshots/edu/first-login.png) | ![Login screen](docs/screenshots/edu/login-screen.png) | ![Student desktop](docs/screenshots/edu/student-desktop.png) |
 | **Terminal: ask** (an administrator opens it with their password) | **Terminal: off** | **Admin commands**: `sudo` only for the commands the administrator allowed |
 | ![Terminal ask](docs/screenshots/edu/terminal-ask.png) | ![Terminal off](docs/screenshots/edu/terminal-off.png) | ![Admin commands](docs/screenshots/edu/terminal-admin-command.png) |
-| **Veyon Master** on the teacher's computer | **Student computer**: KDE asks once to allow Veyon | **System information** on the teacher's computer |
+| **Veyon Master**: the teacher sees the student's screen live | **Student computer**: KDE asks once to allow Veyon | **System information** on the teacher's computer |
 | ![Veyon Master](docs/screenshots/edu/veyon-master.png) | ![Veyon permission](docs/screenshots/edu/veyon-student-prompt.png) | ![fastfetch](docs/screenshots/edu/fastfetch-teacher.png) |
+| **Lock**: the teacher locks the student computers | **What the student sees** when locked | **Remote control**: the teacher opens a folder on the student's computer |
+| ![Lock](docs/screenshots/edu/veyon-lock-teacher.png) | ![Locked](docs/screenshots/edu/veyon-locked-student.png) | ![Remote control](docs/screenshots/edu/veyon-remote-control.png) |
+| **Text message** from the teacher | **What the student sees** | |
+| ![Text message](docs/screenshots/edu/veyon-text-message.png) | ![Message on the student computer](docs/screenshots/edu/veyon-message-student.png) | |
 
 ### Installing
 
