@@ -530,6 +530,12 @@ def apply_classroom(policy):
     configured = os.path.exists(E.ETC + "/configured")
     veyon_firewall(role if configured else "none")
     student_pc = role == "student" and configured
+    if role in ("teacher", "student"):
+        # the classroom key, never logon passwords: both sides must agree (1 = key file)
+        E.run(["veyon-cli", "config", "set", "Authentication/Method", "1"])
+    if role == "teacher":
+        # Veyon Master runs as the teacher: the administrators read the private key
+        E.run(["veyon-cli", "authkeys", "setaccessgroup", "lineos-classroom/private", E.ADMIN_GROUP])
     if E.has_systemd() or (not E.is_lite() and E.which("systemctl")):
         enabled = E.run(["systemctl", "is-enabled", "--quiet", "veyon.service"]) == 0
         if enabled != student_pc:   # enable/disable reload systemd: only when it changes

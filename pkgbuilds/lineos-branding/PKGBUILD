@@ -9,11 +9,11 @@
 pkgname=lineos-branding
 pkgver=${LINEOS_PKGVER:-1.0}
 pkgrel=1
-pkgdesc="LineOS branding: os-release, wallpapers, icons, avatars, Plasma look and feel, LineOS look for GNOME/Xfce/Cinnamon/MATE/Budgie/LXQt/LXDE/i3, login screen, boot animation"
+pkgdesc="LineOS branding: os-release, zram swap, wallpapers, icons, avatars, Plasma look and feel, LineOS look for GNOME/Xfce/Cinnamon/MATE/Budgie/LXQt/LXDE/i3, login screen, boot animation"
 arch=('any')
 url="https://lineinc.ro"
 license=('LicenseRef-LineInc')
-depends=('bash' 'lineos-keyring')
+depends=('bash' 'lineos-keyring' 'zram-generator')
 optdepends=('plymouth: LineOS boot animation'
             'yad: boot animation settings window'
             'fastfetch: system info with the Line Inc. logo'
@@ -27,6 +27,7 @@ _files=(
     usr/bin/lineos-boot-animation
     usr/lib/lineos/boot-animation-wait
     usr/lib/systemd/system/plymouth-quit.service.d/lineos-boot-animation.conf
+    usr/lib/systemd/zram-generator.conf
     usr/share/applications/lineos-boot-animation.desktop
     usr/share/libalpm/hooks/zz-lineos-branding.hook
     usr/share/lineos/backgrounds

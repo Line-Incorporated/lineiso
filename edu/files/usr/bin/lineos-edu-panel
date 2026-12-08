@@ -86,6 +86,32 @@ def run_as_admin_user(cmd):
         subprocess.Popen(runner + ["env"] + env + cmd)
 
 
+def admin_user():
+    """The administrator that opened the panel through pkexec (None as plain root)."""
+    try:
+        return pwd.getpwuid(int(os.environ["PKEXEC_UID"]))
+    except (KeyError, ValueError):
+        return None
+
+
+def key_dialog(parent, title, action, button):
+    """File dialog for the classroom key: starts in the administrator's home
+    (not root's), with the USB sticks as shortcuts."""
+    d = Gtk.FileChooserDialog(title=title, transient_for=parent, action=action)
+    d.add_buttons("Cancel", Gtk.ResponseType.CANCEL, button, Gtk.ResponseType.OK)
+    pw = admin_user()
+    if pw and os.path.isdir(pw.pw_dir):
+        d.set_current_folder(pw.pw_dir)
+    for media in ([os.path.join("/run/media", pw.pw_name)] if pw else []) + ["/media"]:
+        if os.path.isdir(media):
+            for n in sorted(os.listdir(media)):
+                try:
+                    d.add_shortcut_folder(os.path.join(media, n))
+                except GLib.Error:
+                    pass
+    return d
+
+
 def label(text, css=None, wrap=True, xalign=0.0, markup=False):
     lb = Gtk.Label()
     if markup:
@@ -184,7 +210,7 @@ class Panel(Gtk.Window):
     def __init__(self, setup=False):
         super().__init__(title=TITLE)
         self.set_default_size(860, 640)
-        self.set_icon_name("lineos-edu")
+        self.set_icon_name("lineos")   # an icon LineOS (Lite) ships
         self.policy = E.load_policy()
         self.setup_mode = setup
 
@@ -535,14 +561,22 @@ class Panel(Gtk.Window):
             message(self, "Veyon is not installed.")
             return
         subprocess.call(["veyon-cli", "authkeys", "create", VEYON_KEY], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        d = Gtk.FileChooserDialog(title="Save the classroom key", transient_for=self, action=Gtk.FileChooserAction.SAVE)
-        d.add_buttons("Cancel", Gtk.ResponseType.CANCEL, "Save", Gtk.ResponseType.OK)
+        # Veyon Master runs as the teacher, not as root: the administrators read the private key
+        subprocess.call(["veyon-cli", "authkeys", "setaccessgroup", VEYON_KEY + "/private", E.ADMIN_GROUP],
+                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        d = key_dialog(self, "Save the classroom key", Gtk.FileChooserAction.SAVE, "Save")
         d.set_current_name("lineos-classroom-key.pem")
         d.set_do_overwrite_confirmation(True)
         if d.run() == Gtk.ResponseType.OK:
             path = d.get_filename()
             rc = subprocess.call(["veyon-cli", "authkeys", "export", VEYON_KEY + "/public", path])
             d.destroy()
+            pw = admin_user()
+            if rc == 0 and pw:   # the file belongs to the teacher, not to root
+                try:
+                    os.chown(path, pw.pw_uid, pw.pw_gid)
+                except OSError:
+                    pass
             if rc == 0:
                 message(self, "Classroom key saved.", "Import this file on every student computer "
                         "(Education Panel > Classroom > Import the teacher's classroom key).")
@@ -556,8 +590,7 @@ class Panel(Gtk.Window):
         if not E.which("veyon-cli"):
             message(self, "Veyon is not installed.")
             return
-        d = Gtk.FileChooserDialog(title="The teacher's classroom key", transient_for=self, action=Gtk.FileChooserAction.OPEN)
-        d.add_buttons("Cancel", Gtk.ResponseType.CANCEL, "Import", Gtk.ResponseType.OK)
+        d = key_dialog(self, "The teacher's classroom key", Gtk.FileChooserAction.OPEN, "Import")
         if d.run() == Gtk.ResponseType.OK:
             path = d.get_filename()
             d.destroy()
