@@ -48,7 +48,13 @@ jobs:
           LINEOS_SIGNING_KEY: ${{ secrets.LINEOS_SIGNING_KEY }}
         run: |
           docker run --rm -e LINEOS_SIGNING_KEY -v "$PWD:/src:ro" -v "$PWD/_site:/site" archlinux:base-devel \
-            bash /src/.github/scripts/build-lineos-repo.sh /src /site
+            bash /src/.github/scripts/build-lineos-repo.sh /src /site > build.log 2>&1 || rc=$?
+          cat build.log
+          if [ "${rc:-0}" != 0 ]; then
+            # the end of the log as a public annotation (job logs need a login)
+            echo "::error title=Package build failed::$(tail -30 build.log | sed -e 's/%/%25/g' -e 's/\r//g' | sed ':a;N;$!ba;s/\n/%0A/g')"
+            exit 1
+          fi
           sudo chown -R "$(id -u):$(id -g)" _site
 
       - uses: actions/upload-pages-artifact@v5
