@@ -19,6 +19,7 @@
 * 11 LineOS profile pictures in System Settings > Users
 * LineOS Welcome opens only at the first login after installing, then no longer autostarts
 * Installer: LineOS desktop pictures in the desktop chooser, "default option for LineOS" on the bootloader page, quiet boot options
+* 6 new LineOS wallpapers: Dark, Lines, Waves, Grid, Rings and Aurora (green LineOS mark on dark designs, 1920x1080), in System Settings > Wallpaper
 
 Older entries below are upstream history from EndeavourOS.
 
