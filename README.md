@@ -150,37 +150,154 @@ This repository builds the LineOS installer ISO and the LineOS packages.
 - **Connectivity**: KDE Connect, Bluetooth, printing, NetworkManager with OpenVPN and OpenConnect VPNs
 - **Security**: firewalld with a tray applet
 
-### 🏫 LineOS Education Edition
-Pick **LineOS Education Edition** on the installer's new **Edition** page (after the welcome page):
-- **Two accounts**: the account made in the installer is the administrator (teacher); the **student** account is made at the first login. Students are never administrators.
-- **LineOS Education Panel** (menu, administrator password): one window for every rule. Its tabs are **Student**, **Terminal**, **Apps**, **Restrictions** and **Classroom**.
-- **Terminal control**: four modes.
-  - **Off**.
-  - **Administrator password**: the administrator's password opens the terminal.
-  - **Allowed commands only**: no pipes or redirections.
-  - **Open**.
-
-  The administrator can also ban programs everywhere, not only in the terminal, and let students run chosen administrator commands (e.g. `sudo pacman -Sy`) without a password.
-- **Templates**: Primary school, Secondary school, IT class, Terminal lessons and Exam mode.
-- **Restrictions**:
-  - lock the settings and the wallpaper (Plasma kiosk, Xfce kiosk, dconf locks)
-  - block USB sticks, software installs and add-ons
-  - lock the network settings
-  - family web filter (CleanBrowsing Family DNS, SafeSearch)
-  - turn off the browser developer tools and the text consoles
-  - boot menu password
-- **Clean desktop**: the student account can be reset at every start, keeping Documents if you want.
-- **Classroom (Veyon 4.11)**: the teacher's computer watches and controls the student computers. It can lock their screens, show the teacher's screen, send messages and turn computers off. It finds the student computers on the network, and works with Veyon Master on Windows too.
-- **Its own updates**: the `[lineos-edu]` repository has its own [update page](https://line-incorporated.github.io/lineiso/edu/). Updates re-apply the rules automatically.
-
-| Student | Terminal | Restrictions | Classroom |
-|:---:|:---:|:---:|:---:|
-| ![Student](docs/screenshots/edu/panel-student.png) | ![Terminal](docs/screenshots/edu/panel-terminal.png) | ![Restrictions](docs/screenshots/edu/panel-restrictions.png) | ![Classroom](docs/screenshots/edu/panel-classroom.png) |
+### 🏫 Education Edition
+For schools: a teacher (administrator) and a student account, the LineOS Education Panel, terminal control and classroom monitoring with Veyon. See [LineOS Education Edition](#-lineos-education-edition).
 
 ### 🧰 Live USB Rescue Toolkit
 The live ISO also works as a rescue disk. It includes **GParted**, **Clonezilla**, **fsarchiver**,
 **grsync**, **smartmontools**, **inxi**, **memtest86+** (BIOS and UEFI) and the Arch install
 scripts (`arch-chroot`) for repairing an installed system.
+
+---
+
+## 🏫 LineOS Education Edition
+
+LineOS for schools. There are two kinds of accounts on every computer: the **administrator** (the teacher or the IT person) and the **student**. The administrator decides in one window, the **LineOS Education Panel**, what students can do: whether they can use a terminal and which commands, which apps, which settings, USB sticks, websites. A teacher's computer can watch and control the whole classroom with **Veyon**.
+
+| Student | Terminal | Restrictions | Classroom |
+|:---:|:---:|:---:|:---:|
+| ![Student](docs/screenshots/edu/panel-student.png) | ![Terminal](docs/screenshots/edu/panel-terminal.png) | ![Restrictions](docs/screenshots/edu/panel-restrictions.png) | ![Classroom](docs/screenshots/edu/panel-classroom.png) |
+
+### Installing
+
+1. Boot the LineOS ISO and start the installer.
+2. On the **Edition** page (right after the welcome page) choose **LineOS Education Edition**.
+3. The account you create in the installer is the **administrator**. Use the teacher's or the IT person's name, not the students'.
+4. At the administrator's first login the **Education Panel** opens for the setup:
+   - pick a template
+   - create the **student** account
+   - choose whether this is a **teacher** or a **student** computer
+   - press **Save and apply**
+
+An installed LineOS can become an Education Edition computer too:
+Add the repository to `/etc/pacman.conf`:
+```ini
+[lineos-edu]
+SigLevel = Required
+Server = https://line-incorporated.github.io/lineiso/edu/$arch
+```
+then:
+```sh
+sudo pacman -Sy lineos-edu veyon
+sudo lineos-edu-enable
+```
+
+### How it works
+
+| | Administrator | Student |
+|---|---|---|
+| Account | made in the installer, member of `wheel` | made in the Education Panel, member of `lineos-student`, never in `wheel` |
+| Administrator rights (`sudo`) | yes | no; only the administrator commands you allow |
+| Education Panel | opens with the administrator password | cannot open it |
+| Terminal | normal | as chosen in the panel |
+| Rules | none | everything set in the panel |
+
+- The rules are applied by `lineos-edu-apply` (root). It runs when you press **Save and apply**, at every start, and after every update, so an update can never undo a rule.
+- Students get new rules at their next login.
+- Everything set in the panel is stored in `/etc/lineos-edu/policy.json`.
+
+### The Education Panel
+
+Open **LineOS Education Panel** from the app menu (it asks for the administrator password).
+
+| Tab | What you set |
+|---|---|
+| **Student** | template, student login name and password, reset the student account at every start (a clean desktop for each class, optionally keeping the Documents folder), "use the student's current desktop as the clean state" |
+| **Terminal** | terminal mode, allowed commands, administrator commands without a password, banned programs |
+| **Apps** | tick the apps students may not use: they disappear from the student's menu and cannot be started |
+| **Restrictions** | settings, wallpaper, USB, software, network, web filter, browser, consoles, boot menu |
+| **Classroom** | teacher or student computer, classroom key, list of student computers, Veyon Master |
+
+### Terminal control
+
+When a student opens a terminal, what happens depends on the mode:
+
+| Mode | What the student gets |
+|---|---|
+| **Off** | "The terminal is turned off on this computer by your administrator." |
+| **Administrator password** | The terminal is locked. An administrator types their password at the student's computer and the terminal opens. |
+| **Allowed commands only** | A terminal where only the commands on the **Allowed commands** list run. Pipes, redirections and variables are not allowed. `commands` shows the list. |
+| **Open** | A normal terminal. |
+
+The three lists on the Terminal tab:
+- **Allowed commands**: one word (e.g. `ls`, `python3`) allows that command with any arguments.
+- **Run as administrator, no password**: exact commands students may run with `sudo`, e.g. `sudo pacman -Sy`. Nothing else runs as administrator.
+- **Banned for students**: programs students cannot start at all, from the terminal, the menu or any app (e.g. `ssh`, `nmap`). The administrator can still use them.
+
+The desktop login and apps always work normally: the rules only change what a student can do in a terminal window and which programs they may start.
+
+### Templates
+
+| Template | For | In short |
+|---|---|---|
+| **Primary school (strict)** | young pupils | terminal off, everything locked, student account reset at every start (Documents kept) |
+| **Secondary school** | most classes | terminal with administrator password, settings and software locked, family web filter |
+| **IT class (programming)** | programming lessons | terminal open, network attack tools banned |
+| **Terminal lessons** | learning the command line | only the allowed commands run |
+| **Exam mode** | tests | everything locked, nothing kept between starts |
+
+A template only fills in the panel: change anything you want, then press **Save and apply**.
+
+### Restrictions
+
+| Restriction | What it does |
+|---|---|
+| Lock the desktop settings | students cannot change the panel, system settings, users or network setup (Plasma kiosk, Xfce kiosk and dconf locks) |
+| Lock the wallpaper | the school wallpaper stays |
+| Block USB sticks and other drives | students cannot open USB sticks, memory cards or external disks |
+| Block installing software and add-ons | no app installs, no Flatpaks, no browser add-ons, no administrator tools |
+| Lock the network settings | Wi-Fi and network setup stay as the administrator set them |
+| Family web filter | adult websites blocked and SafeSearch forced (CleanBrowsing Family DNS); private browsing off, so the filter cannot be bypassed with DNS over HTTPS |
+| Turn off the browser developer tools | also blocks `about:config` in Firefox |
+| Turn off the text consoles | Ctrl+Alt+F2...F6 no longer open a text login |
+| Protect the boot menu with a password | LineOS starts normally; changing boot options needs the boot password (user `lineosadmin`) |
+
+### Classroom with Veyon
+
+[Veyon](https://veyon.io) 4.11 is included. The teacher's computer runs **Veyon Master** and can, for every student computer:
+- see the screens live
+- take over a computer
+- lock the screens
+- show the teacher's screen to everyone
+- send messages
+- open websites or programs
+- log students off
+- restart or turn the computers off
+
+Setting up a classroom (once):
+1. **Teacher computer**: Education Panel > **Classroom**. Choose **Teacher computer**, press **Create the classroom key and save it**, and save the key file on a USB stick.
+2. **Every student computer**: Education Panel > **Classroom**. Choose **Student computer**, press **Import the teacher's classroom key**, then **Save and apply**.
+3. **Teacher computer**: press **Find student computers on this network**, or type their names or IP addresses. Press **Save and apply**, then **Open the classroom (Veyon Master)**.
+
+Only a computer that has the classroom key can connect to the student computers. The firewall is opened automatically: port 11100 on student computers, and 11400 on the teacher computer for showing the teacher's screen. A teacher using Windows can install Veyon for Windows and import the same key.
+
+> **Note:** LineOS uses Plasma on Wayland. Veyon 4.11 supports Wayland, but that support is still marked experimental: on some computers Plasma asks the student once to allow screen sharing. LineOS Lite (Xfce, X11) is fully supported.
+
+### Updates
+
+The Education Edition updates together with the rest of LineOS (`lineos-update` or the update notification). Its packages come from their own repository, with their own page listing the latest Education updates (for example a new Veyon version): **[LineOS Education Edition updates](https://line-incorporated.github.io/lineiso/edu/)**.
+
+### For administrators
+
+| Command | What |
+|---|---|
+| `sudo lineos-edu-panel` | the Education Panel |
+| `sudo lineos-edu-apply` | apply `/etc/lineos-edu/policy.json` again |
+| `sudo lineos-edu-enable` | turn the Education Edition on |
+| `sudo lineos-edu-enable --disable` | turn it off again: every rule is removed |
+
+- The templates are in `/usr/share/lineos-edu/templates/`; you can add your own `.json` there.
+- Tip: also set a BIOS/UEFI password and turn off booting from USB, so students cannot start another system.
 
 ---
 

@@ -478,10 +478,30 @@ def apply_boot(policy):
 
 
 # ---- classroom (Veyon) ----------------------------------------------------------
+VEYON_PORTS = {"student": "11100/tcp",   # Veyon service: the teacher connects to it
+               "teacher": "11400/tcp"}   # demo server: students watch the teacher's screen
+
+
+def veyon_firewall(role):
+    """Open the Veyon port this computer needs in firewalld (LineOS); LineOS
+    Lite has no firewall."""
+    if not (E.which("firewall-cmd") or E.which("firewall-offline-cmd")):
+        return
+    running = E.which("firewall-cmd") and E.run(["firewall-cmd", "--state"]) == 0
+    for r, port in VEYON_PORTS.items():
+        op = "--add-port=" if r == role else "--remove-port="
+        if running:
+            E.run(["firewall-cmd", "--permanent", op + port])
+            E.run(["firewall-cmd", op + port])
+        elif E.which("firewall-offline-cmd"):
+            E.run(["firewall-offline-cmd", op + port])
+
+
 def apply_classroom(policy):
     role = policy["classroom"]["role"]
     if not E.which("veyon-cli"):
         return
+    veyon_firewall(role)
     student_pc = role == "student"
     if E.has_systemd() or (not E.is_lite() and E.which("systemctl")):
         E.run(["systemctl", "enable", "veyon.service"] if student_pc else ["systemctl", "disable", "veyon.service"])

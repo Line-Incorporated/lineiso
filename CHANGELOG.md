@@ -26,7 +26,7 @@
   * five templates
   * settings, USB, software and network locks, a family web filter and browser policies
   * text consoles off, a boot menu password, and a student account reset at start
-* Veyon 4.11.6 packaged for the classroom (teacher computer watches and controls the student computers)
+* Veyon 4.11.6 packaged for the classroom (teacher computer watches and controls the student computers); the firewall opens the Veyon ports automatically
 * Separate [lineos-edu] repository with its own update page (edu/); updates re-apply the rules
 
 ## Update (December 2026)
