@@ -125,7 +125,7 @@ This repository builds the LineOS installer ISO and the LineOS packages.
 
 ### 🎨 LineOS Design
 - **Boot Animation**: a custom LineOS Plymouth intro from power-on to the desktop.
-- **12 Official Wallpapers**: high-resolution LineOS wallpapers, built into Plasma.
+- **18 Official Wallpapers**: 12 LineOS photos plus 6 branded designs (Dark, Lines, Waves, Grid, Rings, Aurora), built into Plasma.
 - **LineOS Look and Feel**: a dark Breeze theme, LineOS Start button, branded login screen and boot menus.
 - **fastfetch**: shows system info with the Line Inc. logo in the terminal.
 
@@ -177,7 +177,7 @@ sudo ./mkarchiso -v .   # produces out/LineOS-1.0-Cookie.iso
 
 | What | Where |
 | --- | --- |
-| 12 official wallpapers | `airootfs/usr/share/lineos/backgrounds/`, as KDE wallpaper packages *LineOS 01..12* in `airootfs/usr/share/wallpapers/` |
+| 18 official wallpapers | `airootfs/usr/share/lineos/backgrounds/`, as KDE wallpaper packages *LineOS 01..12* and *LineOS Dark, Lines, Waves, Grid, Rings, Aurora* (LineOS-13..18) in `airootfs/usr/share/wallpapers/` |
 | Live session wallpaper | `airootfs/root/livewall.png` (build date is added by `prepare.sh`) |
 | Installed system wallpaper | `airootfs/root/lineos-wallpaper.png`, `lineos-wallpaper-01.jpg` |
 | Logo / Start button icon | `airootfs/usr/share/icons/hicolor/*/apps/lineos.png` (+ `start-here-kde`, `distributor-logo`), `airootfs/usr/share/pixmaps/` |

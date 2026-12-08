@@ -1,0 +1,15 @@
+{
+    "KPlugin": {
+        "Id": "LineOS-18",
+        "Name": "LineOS Aurora",
+        "Description": "Official LineOS wallpaper by Line Inc.",
+        "Authors": [
+            {
+                "Name": "Line Inc.",
+                "Email": ""
+            }
+        ],
+        "License": "Copyright (c) Line Inc. All rights reserved.",
+        "Website": "https://lineinc.ro"
+    }
+}
