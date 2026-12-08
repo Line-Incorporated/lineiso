@@ -1,0 +1,7 @@
+#!/bin/sh
+# LineOS Education Edition: at the first administrator login, open the setup.
+[ -e /etc/lineos-edu/enabled ] || exit 0
+[ -e /etc/lineos-edu/configured ] && exit 0
+id -Gn | tr ' ' '\n' | grep -qx wheel || exit 0
+sleep 4
+exec /usr/bin/lineos-edu-panel --setup

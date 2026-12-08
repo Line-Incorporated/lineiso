@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=LineOS desktop defaults
+Comment=LineOS look for this desktop (runs once)
+Exec=/usr/bin/lineos-desktop-defaults
+TryExec=/usr/bin/lineos-desktop-defaults
+OnlyShowIn=XFCE;X-Cinnamon;MATE;Budgie;LXQt;LXDE;
+NoDisplay=true
+X-GNOME-Autostart-Phase=Applications

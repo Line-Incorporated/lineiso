@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LineOS Education Edition - updates - Line Inc.</title>
+<meta name="description" content="LineOS Education Edition by Line Inc.: student accounts, the Education Panel, terminal control and classroom monitoring with Veyon.">
+<style>
+  :root { --bg:#1e2124; --panel:#2a2e32; --text:#e8eaec; --muted:#9aa1a7; --green:#39c653; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--text); line-height:1.55; }
+  a { color: var(--green); }
+  header { padding: 4.5rem 1.5rem 3rem; text-align:center; background: radial-gradient(ellipse at 50% 0%, #2c3a30 0%, var(--bg) 70%); }
+  .mark { width:84px; height:84px; background:var(--green); margin:0 auto 1.2rem; position:relative; box-shadow:0 0 60px rgba(57,198,83,.35); }
+  .mark::after { content:""; position:absolute; left:31px; right:31px; bottom:24px; height:3px; background:var(--bg); }
+  h1 { font-size: clamp(2rem, 5vw, 3.2rem); margin:.2rem 0; font-weight:600; letter-spacing:-.01em; }
+  h1 span { color: var(--green); }
+  .tag { color: var(--muted); font-size:1.15rem; max-width: 40rem; margin: .6rem auto 1.6rem; }
+  .btn { display:inline-block; padding:.75rem 1.4rem; margin:.3rem; border-radius:6px; text-decoration:none; font-weight:600; }
+  .btn.primary { background:var(--green); color:#0d1410; }
+  .btn.ghost { border:1px solid #4a5056; color:var(--text); }
+  main { max-width: 68rem; margin: 0 auto; padding: 0 1.5rem 4rem; }
+  section { margin-top: 3.5rem; }
+  h2 { font-size:1.6rem; font-weight:600; margin-bottom:1rem; }
+  .grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap:1rem; }
+  .card { background:var(--panel); border-radius:8px; padding:1.1rem 1.2rem; }
+  .card h3 { margin:.1rem 0 .4rem; font-size:1.05rem; color:var(--green); font-weight:600; }
+  .card p { margin:0; color:var(--muted); font-size:.95rem; }
+  .shots { display:grid; grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr)); gap:1rem; }
+  figure { margin:0; background:var(--panel); border-radius:8px; overflow:hidden; }
+  figure img { width:100%; display:block; aspect-ratio: 16/10; object-fit: cover; }
+  figcaption { padding:.6rem .9rem; font-size:.9rem; color:var(--muted); }
+  table { border-collapse: collapse; width:100%; background:var(--panel); border-radius:8px; overflow:hidden; }
+  th, td { text-align:left; padding:.6rem .9rem; border-bottom:1px solid #353a3f; font-size:.95rem; }
+  th { color: var(--green); font-weight:600; }
+  code, pre { background:#15181a; border-radius:5px; font-family: ui-monospace, "DejaVu Sans Mono", monospace; }
+  code { padding:.1rem .35rem; }
+  pre { padding:.9rem 1rem; overflow-x:auto; font-size:.9rem; }
+  footer { text-align:center; color: var(--muted); padding: 2rem 1rem 3rem; font-size:.9rem; border-top:1px solid #2f3337; }
+</style>
+</head>
+<body>
+<header>
+  <div class="mark" aria-hidden="true"></div>
+  <h1>LineOS <span>Education Edition</span></h1>
+  <p class="tag">LineOS for schools: a student account and an administrator account, the Education Panel to decide what students can do, terminal control and classroom monitoring.</p>
+  <a class="btn primary" href="https://github.com/line-incorporated/lineiso/tree/main/edu">Source on GitHub</a>
+  <a class="btn ghost" href="../">LineOS repository</a>
+  <a class="btn ghost" href="https://lineinc.ro">Line Inc.</a>
+</header>
+<main>
+  <section>
+    <h2>Latest Education updates</h2>
+    <p>Built @BUILT@. This page lists only the Education Edition packages; they are updated separately from the rest of LineOS (for example when a new Veyon version comes out).</p>
+    @PACKAGES@
+  </section>
+  <section>
+    <h2>What is in it</h2>
+    <div class="grid">
+      <div class="card"><h3>Two accounts</h3><p>The administrator (teacher) and the student. Students are never administrators.</p></div>
+      <div class="card"><h3>Education Panel</h3><p>One window for every rule, protected by the administrator password.</p></div>
+      <div class="card"><h3>Terminal control</h3><p>Off, administrator password, allowed commands only, or open; ban programs and allow commands like <code>sudo pacman -Sy</code> without a password.</p></div>
+      <div class="card"><h3>Templates</h3><p>Primary school, Secondary school, IT class, Terminal lessons and Exam mode.</p></div>
+      <div class="card"><h3>Restrictions</h3><p>Locked settings and wallpaper, USB sticks, software installs, network settings, family web filter, browser developer tools, text consoles, boot menu password.</p></div>
+      <div class="card"><h3>Clean desktop</h3><p>The student account can be reset at every start, keeping the Documents folder if you want.</p></div>
+      <div class="card"><h3>Classroom (Veyon)</h3><p>The teacher sees every student screen, can lock screens, show their own screen, send messages and turn computers off. Works with Veyon Master on Windows too.</p></div>
+      <div class="card"><h3>Updates keep the rules</h3><p>After every update the rules are put back on automatically.</p></div>
+    </div>
+  </section>
+  <section>
+    <h2>Screenshots</h2>
+    <div class="shots">
+      <figure><img src="../screenshots/edu-panel-student.png" alt="Education Panel: student account" loading="lazy"><figcaption>Student account and templates</figcaption></figure>
+      <figure><img src="../screenshots/edu-panel-terminal.png" alt="Education Panel: terminal" loading="lazy"><figcaption>Terminal control</figcaption></figure>
+      <figure><img src="../screenshots/edu-panel-restrictions.png" alt="Education Panel: restrictions" loading="lazy"><figcaption>Restrictions</figcaption></figure>
+      <figure><img src="../screenshots/edu-panel-classroom.png" alt="Education Panel: classroom" loading="lazy"><figcaption>Classroom (Veyon)</figcaption></figure>
+    </div>
+  </section>
+  <section>
+    <h2>Install</h2>
+    <p>Choose <b>LineOS Education Edition</b> in the installer, or add it to an installed LineOS:</p>
+    <p>Add the Education repository to <code>/etc/pacman.conf</code> (once) and install:</p>
+<pre>[lineos-edu]
+SigLevel = Required
+Server = https://line-incorporated.github.io/lineiso/edu/$arch</pre>
+<pre>sudo pacman -Sy lineos-edu veyon
+sudo lineos-edu-enable</pre>
+<p>Updates come with the normal LineOS updates (<code>lineos-update</code> or <code>sudo pacman -Syu</code>). Packages are signed with the LineOS key <code>6512 D4ED F472 0AE7 D26B 0BD8 F4E7 BD86 8B40 FF28</code> (<a href="../lineos.asc">lineos.asc</a>).</p>
+    <p>Repository: <code>https://line-incorporated.github.io/lineiso/edu/x86_64/</code></p>
+  </section>
+</main>
+<footer>LineOS Education Edition &copy; Line Inc. &mdash; <a href="https://lineinc.ro">lineinc.ro</a>. Veyon &copy; Veyon Solutions, GPL-2.0 (<a href="https://veyon.io">veyon.io</a>).</footer>
+</body>
+</html>

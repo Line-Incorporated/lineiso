@@ -3,6 +3,10 @@
 #   https://line-incorporated.github.io/lineiso/x86_64
 # Every push to main that changes airootfs/ or pkgbuilds/ makes a new version,
 # which installed LineOS systems receive with "sudo pacman -Syu" / "lineos-update".
+# Every Monday the packages are rebuilt and test-installed on the current Arch
+# Linux (same version: users download nothing); if Arch renamed or dropped
+# something they need, the run fails (e-mail) and the published repository
+# stays as it was.
 #
 # One-time setup: GitHub -> Line-Incorporated/lineiso -> Settings -> Pages ->
 # Build and deployment -> Source: "GitHub Actions".
@@ -15,8 +19,11 @@ on:
     paths:
       - "airootfs/**"
       - "pkgbuilds/**"
+      - "edu/**"
       - ".github/workflows/lineos-repo.yml"
       - ".github/scripts/build-lineos-repo.sh"
+  schedule:
+    - cron: "37 4 * * 1"   # Mondays: rebuild and re-test against today's Arch Linux
   workflow_dispatch:
 
 permissions:
@@ -32,7 +39,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0   # full history: the package version counts commits
 
@@ -44,7 +51,7 @@ jobs:
             bash /src/.github/scripts/build-lineos-repo.sh /src /site
           sudo chown -R "$(id -u):$(id -g)" _site
 
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
 
@@ -56,4 +63,4 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

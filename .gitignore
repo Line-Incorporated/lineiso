@@ -4,6 +4,7 @@ airootfs/root/lineos-skel-liveuser/pkg/
 pkgbuilds/*/src/
 pkgbuilds/*/pkg/
 pkgbuilds/*/*.tar.gz
+pkgbuilds/*/*.tar.bz2
 pkgbuilds/*/*.pkg.tar.zst
 airootfs/root/packages/*.pkg.tar.zst
 

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=X-GNOME-Metatheme
+Name=LineOS Dark
+Comment=LineOS dark theme by Line Inc. (adw-gtk3 dark with LineOS green)
+Encoding=UTF-8
+
+[X-GNOME-Metatheme]
+GtkTheme=LineOS-Dark
+IconTheme=LineOS
+CursorTheme=Adwaita
+ButtonLayout=:minimize,maximize,close

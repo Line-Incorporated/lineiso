@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=LineOS Education Panel
+GenericName=Classroom rules
+Comment=Decide what students can do on this computer (administrators)
+Exec=lineos-edu-panel
+Icon=lineos
+Terminal=false
+Categories=Settings;System;Education;
+Keywords=education;school;student;teacher;classroom;veyon;kiosk;restrictions;

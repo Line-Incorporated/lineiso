@@ -1,13 +1,18 @@
 # LineOS - Copyright (c) Line Inc. All rights reserved. - https://lineinc.ro
 #
-# The public key that signs the LineOS packages and the [lineos] repository.
+# The public keys of the LineOS packages and the [lineos] repository.
 #   LineOS Package Signing (Line Inc.) <packages@lineinc.ro>
 #   ed25519, fingerprint 6512 D4ED F472 0AE7 D26B  0BD8 F4E7 BD86 8B40 FF28
+#   (signs the packages)
+#   LineOS Backup Package Signing (Line Inc.) <packages@lineinc.ro>
+#   ed25519, fingerprint 9D42 0DD6 E428 C86C DC5C  3016 0741 18C0 10AD 9BBA
+#   (kept offline; if the main key is lost or leaked, packages signed with
+#   it are still trusted - see KEYS.md)
 
 pkgname=lineos-keyring
 pkgver=${LINEOS_PKGVER:-1.0}
 pkgrel=1
-pkgdesc="LineOS package signing key"
+pkgdesc="LineOS package signing keys"
 arch=('any')
 url="https://lineinc.ro"
 license=('LicenseRef-LineInc')

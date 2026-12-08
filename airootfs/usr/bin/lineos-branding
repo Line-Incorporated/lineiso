@@ -76,4 +76,188 @@ _put wallpaper.png /usr/share/endeavouros/backgrounds/endeavouros-wallpaper.png 
 # Plasma's "Hanabi" (/usr/share/wallpapers/Next, from the breeze package) is
 # removed; the hook runs this again after every breeze update.
 rm -rf /usr/share/wallpapers/Next
+
+# ---- the other desktops: LineOS look ---------------------------------------
+# Plasma is the LineOS desktop (its look comes from /etc/xdg/kdeglobals and the
+# LineOS Plasma theme). The other desktops LineOS can install get the LineOS
+# wallpaper, the LineOS Dark theme, the LineOS icons (LineOS logo on the start
+# button) and the LineOS login screen. GNOME, Cinnamon, MATE and Budgie take
+# theirs from 99_lineos.gschema.override; the files below belong to the
+# desktop packages, so this runs again after their updates
+# (zz-lineos-branding.hook) and only changes the lines it needs.
+WALL=/usr/share/lineos/backgrounds/lineos-wallpaper-01.jpg
+LOGO48=/usr/share/icons/hicolor/48x48/apps/lineos.png
+MARK="# LineOS defaults (lineos-branding)"
+
+# ini_set <file> <section> <key> <value>: set one key, keep everything else
+ini_set() {
+    command -v python3 >/dev/null 2>&1 || return 0
+    python3 - "$@" << 'PY'
+import sys, re
+path, section, key, value = sys.argv[1:5]
+try:
+    lines = open(path).read().splitlines()
+except FileNotFoundError:
+    lines = []
+out, cur, done, seen = [], None, False, False
+for line in lines:
+    m = re.match(r"^\[(.*)\]\s*$", line)
+    if m:
+        if cur == section and not done:
+            out.append(f"{key}={value}"); done = True
+        cur = m.group(1); seen = seen or cur == section
+    elif cur == section and re.match(rf"^{re.escape(key)}\s*=", line):
+        if not done:
+            out.append(f"{key}={value}"); done = True
+        continue
+    out.append(line)
+if not done:
+    if not seen:
+        out.append(f"[{section}]")
+    elif cur != section:
+        # section exists earlier: insert after its header
+        i = out.index(f"[{section}]") + 1
+        out.insert(i, f"{key}={value}"); done = True
+    if not done:
+        out.append(f"{key}={value}")
+open(path, "w").write("\n".join(out) + "\n")
+PY
+}
+
+# copy_default <default file> <file in /etc/xdg>: a LineOS copy of a default
+# that lives in /usr/share (kept up to date; a copy without MARK is the
+# administrator's own and is left alone)
+copy_default() {
+    local src=$1 dst=$2
+    [[ -f $src ]] || return 1
+    if [[ -f $dst ]] && ! grep -qF "$MARK" "$dst"; then return 1; fi
+    mkdir -p "${dst%/*}"
+    { echo "$MARK"; grep -vF "$MARK" "$src"; } > "$dst"
+    chmod 644 "$dst"
+}
+
+# openbox_theme <rc.xml>: the window theme (only the first <name> in <theme>;
+# the fonts inside <theme> have <name> tags too)
+openbox_theme() {
+    [[ -f $1 ]] && command -v python3 >/dev/null 2>&1 || return 0
+    python3 - "$1" << 'PY'
+import re, sys
+p = sys.argv[1]; t = open(p).read()
+n = re.sub(r"(<theme>\s*<name>)[^<]*(</name>)", r"\1LineOS-Dark\2", t, count=1)
+if n != t: open(p, "w").write(n)
+PY
+}
+
+# Xfce
+_x=/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xsettings.xml
+if [[ -f $_x ]]; then
+    sed -i -e 's#\(name="ThemeName" type="string" value="\)[^"]*"#\1LineOS-Dark"#' \
+           -e 's#\(name="IconThemeName" type="string" value="\)[^"]*"#\1LineOS"#' "$_x"
+fi
+_x=/etc/xdg/xfce4/panel/default.xml
+if [[ -f $_x ]] && ! grep -q 'name="button-icon" type="string" value="lineos"' "$_x"; then
+    sed -i 's#<property name="plugin-1" type="string" value="applicationsmenu"/>#<property name="plugin-1" type="string" value="applicationsmenu">\n      <property name="button-icon" type="string" value="lineos"/>\n      <property name="show-button-title" type="bool" value="false"/>\n    </property>#' "$_x"
+fi
+
+# LXQt
+_x=/etc/xdg/lxqt/panel.conf
+if [[ -f $_x ]]; then
+    for _s in fancymenu mainmenu; do
+        if grep -q "^\[$_s\]" "$_x"; then
+            ini_set "$_x" "$_s" ownIcon true
+            ini_set "$_x" "$_s" icon "$LOGO48"
+        fi
+    done
+fi
+if copy_default /usr/share/lxqt/lxqt.conf /etc/xdg/lxqt/lxqt.conf; then
+    _x=/etc/xdg/lxqt/lxqt.conf
+    ini_set "$_x" General theme dark
+    ini_set "$_x" General icon_theme LineOS
+    ini_set "$_x" General palette_override true
+    ini_set "$_x" Palette window_color "#1e2124"
+    ini_set "$_x" Palette base_color "#16181a"
+    ini_set "$_x" Palette alt_base_color "#1e2124"
+    ini_set "$_x" Palette button_color "#2a2e32"
+    ini_set "$_x" Palette window_text_color "#f0f2f4"
+    ini_set "$_x" Palette text_color "#f0f2f4"
+    ini_set "$_x" Palette highlight_color "#39c653"
+    ini_set "$_x" Palette highlighted_text_color "#ffffff"
+    ini_set "$_x" Palette link_color "#6fdc83"
+    ini_set "$_x" Palette link_visited_color "#4fae62"
+fi
+# LXQt asks for a window manager at the first login unless one is set
+if copy_default /usr/share/lxqt/session.conf /etc/xdg/lxqt/session.conf && [[ -x /usr/bin/openbox ]]; then
+    ini_set /etc/xdg/lxqt/session.conf General window_manager openbox
+    ini_set /etc/xdg/lxqt/session.conf Mouse cursor_theme Adwaita
+fi
+openbox_theme /etc/xdg/openbox/rc.xml
+if copy_default /usr/share/pcmanfm-qt/lxqt/settings.conf /etc/xdg/pcmanfm-qt/lxqt/settings.conf; then
+    ini_set /etc/xdg/pcmanfm-qt/lxqt/settings.conf Desktop Wallpaper "$WALL"
+    ini_set /etc/xdg/pcmanfm-qt/lxqt/settings.conf Desktop WallpaperMode zoom
+    ini_set /etc/xdg/pcmanfm-qt/lxqt/settings.conf Desktop BgColor "#121416"
+fi
+
+# LXDE
+_x=/etc/xdg/lxsession/LXDE/desktop.conf
+if [[ -f $_x ]]; then
+    ini_set "$_x" GTK sNet/ThemeName LineOS-Dark
+    ini_set "$_x" GTK sNet/IconThemeName LineOS
+fi
+_x=/etc/xdg/pcmanfm/LXDE/pcmanfm.conf
+if [[ -f $_x ]]; then
+    ini_set "$_x" desktop wallpaper "$WALL"
+    ini_set "$_x" desktop wallpaper_mode crop
+    ini_set "$_x" desktop desktop_bg "#121416"
+fi
+_x=/etc/xdg/lxpanel/LXDE/panels/panel
+[[ -f $_x ]] && sed -i "/type = menu/,/}/ s#^\(\s*image=\).*#\1$LOGO48#" "$_x"
+openbox_theme /etc/xdg/openbox/LXDE/rc.xml
+
+# Cinnamon: its panel theme in LineOS green (made from the installed Cinnamon
+# theme, so it always matches the Cinnamon version)
+_c=/usr/share/cinnamon/theme
+_t=/usr/share/themes/LineOS-Dark/cinnamon
+if [[ -f $_c/cinnamon.css ]] && [[ -d /usr/share/themes/LineOS-Dark ]]; then
+    rm -rf "$_t"; mkdir -p "$_t"
+    cp -a "$_c/." "$_t/"
+    find "$_t" -type f \( -name '*.css' -o -name '*.svg' \) -exec \
+        sed -i -e 's/#3584e4/#39c653/gI' -e 's/#1c71d8/#2fa845/gI' -e 's/#62a0ea/#6fdc83/gI' {} +
+    chmod -R a+rX "$_t"
+elif [[ -d $_t ]] && [[ ! -f $_c/cinnamon.css ]]; then
+    rm -rf "$_t"
+fi
+
+# login screen of Xfce, Cinnamon, MATE, Budgie, LXQt, LXDE and i3 (LightDM)
+if [[ -d /etc/lightdm ]]; then
+    for _x in /etc/lightdm/slick-greeter.conf /etc/lightdm/lightdm-gtk-greeter.conf; do
+        if [[ ! -f $_x ]] || grep -qF "$MARK" "$_x"; then
+            case $_x in
+            *slick*) cat > "$_x" << EOF
+$MARK - remove this line to keep your own settings
+[Greeter]
+background=$WALL
+background-color=#121416
+draw-user-backgrounds=false
+draw-grid=false
+theme-name=LineOS-Dark
+icon-theme-name=LineOS
+logo=/usr/share/lineos/eos-artwork/logo-text.png
+show-hostname=true
+EOF
+            ;;
+            *) cat > "$_x" << EOF
+$MARK - remove this line to keep your own settings
+[greeter]
+background=$WALL
+theme-name=LineOS-Dark
+icon-theme-name=LineOS
+default-user-image=/usr/share/pixmaps/lineos.png
+EOF
+            ;;
+            esac
+            chmod 644 "$_x"
+        fi
+    done
+fi
+
 exit 0

@@ -84,7 +84,7 @@ This repository builds the LineOS installer ISO and the LineOS packages.
 - **Kernel**: the latest stable **Linux** kernel, with AMD and Intel microcode loaded early.
 - **Desktop**: **KDE Plasma** on **Wayland**, with the LineOS look and feel and the Plasma Login Manager.
 - **Audio**: **PipeWire** with WirePlumber, including PulseAudio and JACK compatibility.
-- **Package Management**: `pacman`, plus the `yay` and `paru` AUR helpers, preinstalled.
+- **Package Management**: `pacman`, plus the `yay` AUR helper, preinstalled.
 - **LineOS Repository**: `[lineos]` is a signed pacman repository that delivers LineOS branding, features and fixes.
 
 ---
@@ -114,7 +114,9 @@ This repository builds the LineOS installer ISO and the LineOS packages.
 - **LineOS Welcome**: starts with the live session and installs LineOS in one click.
 - **Calamares Installer**, rebranded for LineOS, with two modes:
   - **Offline**: installs the KDE Plasma desktop exactly as on the ISO. No internet needed.
-  - **Online**: downloads the latest packages and lets you choose more software during setup.
+  - **Online**: downloads the latest packages and lets you choose more software during setup,
+    including another desktop: **KDE Plasma** (the LineOS default, with the full LineOS look), **GNOME**, **Xfce**,
+    **Cinnamon**, **MATE**, **Budgie**, **LXQt**, **LXDE** or the **i3** tiling window manager.
 - **Multilingual Installer**: starts in English and keeps whichever language you pick.
 - **Filesystems**: Btrfs, ext4, XFS, F2FS and more, with optional disk encryption (LUKS).
 
@@ -128,6 +130,16 @@ This repository builds the LineOS installer ISO and the LineOS packages.
 - **18 Official Wallpapers**: 12 LineOS photos plus 6 branded designs (Dark, Lines, Waves, Grid, Rings, Aurora), built into Plasma.
 - **LineOS Look and Feel**: a dark Breeze theme, LineOS Start button, branded login screen and boot menus.
 - **fastfetch**: shows system info with the Line Inc. logo in the terminal.
+- **LineOS on Every Desktop**: GNOME, Xfce, Cinnamon, MATE, Budgie, LXQt, LXDE and i3 start with the LineOS wallpaper,
+  the **LineOS Dark** theme in LineOS green, the LineOS logo on the start button and the LineOS login screen
+  (screenshots below). Desktop updates cannot bring the stock look back.
+
+| Xfce | Cinnamon | MATE |
+| --- | --- | --- |
+| <img src="docs/screenshots/desktops/xfce.jpg" alt="LineOS with Xfce" /> | <img src="docs/screenshots/desktops/cinnamon.jpg" alt="LineOS with Cinnamon" /> | <img src="docs/screenshots/desktops/mate.jpg" alt="LineOS with MATE" /> |
+| **LXQt** | **LXDE** | **i3** |
+| <img src="docs/screenshots/desktops/lxqt.jpg" alt="LineOS with LXQt" /> | <img src="docs/screenshots/desktops/lxde.jpg" alt="LineOS with LXDE" /> | <img src="docs/screenshots/desktops/i3.jpg" alt="LineOS with i3" /> |
+
 
 ### 📦 Apps Out of the Box
 - **Web**: Firefox
@@ -138,9 +150,36 @@ This repository builds the LineOS installer ISO and the LineOS packages.
 - **Connectivity**: KDE Connect, Bluetooth, printing, NetworkManager with OpenVPN and OpenConnect VPNs
 - **Security**: firewalld with a tray applet
 
+### 🏫 LineOS Education Edition
+Pick **LineOS Education Edition** on the installer's new **Edition** page (after the welcome page):
+- **Two accounts**: the account made in the installer is the administrator (teacher); the **student** account is made at the first login. Students are never administrators.
+- **LineOS Education Panel** (menu, administrator password): one window for every rule. Its tabs are **Student**, **Terminal**, **Apps**, **Restrictions** and **Classroom**.
+- **Terminal control**: four modes.
+  - **Off**.
+  - **Administrator password**: the administrator's password opens the terminal.
+  - **Allowed commands only**: no pipes or redirections.
+  - **Open**.
+
+  The administrator can also ban programs everywhere, not only in the terminal, and let students run chosen administrator commands (e.g. `sudo pacman -Sy`) without a password.
+- **Templates**: Primary school, Secondary school, IT class, Terminal lessons and Exam mode.
+- **Restrictions**:
+  - lock the settings and the wallpaper (Plasma kiosk, Xfce kiosk, dconf locks)
+  - block USB sticks, software installs and add-ons
+  - lock the network settings
+  - family web filter (CleanBrowsing Family DNS, SafeSearch)
+  - turn off the browser developer tools and the text consoles
+  - boot menu password
+- **Clean desktop**: the student account can be reset at every start, keeping Documents if you want.
+- **Classroom (Veyon 4.11)**: the teacher's computer watches and controls the student computers. It can lock their screens, show the teacher's screen, send messages and turn computers off. It finds the student computers on the network, and works with Veyon Master on Windows too.
+- **Its own updates**: the `[lineos-edu]` repository has its own [update page](https://line-incorporated.github.io/lineiso/edu/). Updates re-apply the rules automatically.
+
+| Student | Terminal | Restrictions | Classroom |
+|:---:|:---:|:---:|:---:|
+| ![Student](docs/screenshots/edu/panel-student.png) | ![Terminal](docs/screenshots/edu/panel-terminal.png) | ![Restrictions](docs/screenshots/edu/panel-restrictions.png) | ![Classroom](docs/screenshots/edu/panel-classroom.png) |
+
 ### 🧰 Live USB Rescue Toolkit
 The live ISO also works as a rescue disk. It includes **GParted**, **Clonezilla**, **fsarchiver**,
-**grsync**, **smartmontools**, **hardinfo2**, **memtest86+** (BIOS and UEFI) and the Arch install
+**grsync**, **smartmontools**, **inxi**, **memtest86+** (BIOS and UEFI) and the Arch install
 scripts (`arch-chroot`) for repairing an installed system.
 
 ---
@@ -187,6 +226,8 @@ sudo ./mkarchiso -v .   # produces out/LineOS-1.0-Cookie.iso
 | Boot animation | `airootfs/usr/share/plymouth/themes/lineos/` |
 | os-release, lsb-release, issue | `airootfs/usr/bin/lineos-branding` + pacman hook `zz-lineos-branding.hook` |
 | fastfetch | `airootfs/etc/xdg/fastfetch/config.jsonc` |
+| Other desktops: theme, icons, wallpaper lists | `airootfs/usr/share/themes/LineOS-Dark/`, `airootfs/usr/share/icons/LineOS/`, `airootfs/usr/share/*-background-properties/lineos.xml` |
+| Other desktops: default settings | `airootfs/usr/share/glib-2.0/schemas/99_lineos.gschema.override` (GNOME, Cinnamon, MATE, Budgie), `lineos-branding` (Xfce, LXQt, LXDE, login screen), `airootfs/etc/xdg/i3/` (i3) |
 | Welcome / installer launcher | `airootfs/usr/bin/lineos-welcome` |
 | Calamares installer | `airootfs/usr/share/lineos/calamares-branding/`, `airootfs/usr/share/lineos/scripts/` |
 

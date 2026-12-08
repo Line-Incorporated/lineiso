@@ -1,0 +1,559 @@
+#!/usr/bin/env python3
+#
+# LineOS Education Edition - Copyright (c) Line Inc. All rights reserved.
+# https://lineinc.ro
+#
+# lineos-edu-apply            turn /etc/lineos-edu/policy.json into the real
+#                             restrictions (run by the Education Panel, after
+#                             package updates and at every start)
+# lineos-edu-apply --boot     the same, and reset the student account first
+#                             when the policy asks for it
+#
+# Every step is safe to run again; what an earlier run set up and the new
+# policy no longer wants is taken away again.
+
+import json
+import os
+import pwd
+import grp
+import re
+import shutil
+import subprocess
+import sys
+
+sys.path.insert(0, "/usr/lib/lineos-edu")
+import lineosedu as E  # noqa: E402
+
+QUIET = "--quiet" in sys.argv
+STATE_ACL = E.STATE + "/acl.json"
+STATE_FF = E.STATE + "/firefox-keys.json"
+MARK = "LineOS Education Edition (lineos-edu-apply) - do not edit, use the Education Panel"
+
+
+def log(msg):
+    if not QUIET:
+        print("lineos-edu: " + msg)
+
+
+def write(path, text, mode=0o644):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    old = None
+    try:
+        with open(path) as f:
+            old = f.read()
+    except OSError:
+        pass
+    if old == text:
+        return False
+    tmp = path + ".lineos-edu"
+    with open(tmp, "w") as f:
+        f.write(text)
+    os.chmod(tmp, mode)
+    os.replace(tmp, path)
+    return True
+
+
+def remove(path):
+    try:
+        os.remove(path)
+        return True
+    except OSError:
+        return False
+
+
+def load_json(path, default):
+    try:
+        with open(path) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return default
+
+
+# ---- accounts -----------------------------------------------------------------
+def ensure_group(name):
+    try:
+        grp.getgrnam(name)
+    except KeyError:
+        if E.is_lite():
+            E.run(["addgroup", "-S", name])
+        else:
+            E.run(["groupadd", "-r", name])
+
+
+def in_group(user, group):
+    try:
+        return user in grp.getgrnam(group).gr_mem
+    except KeyError:
+        return False
+
+
+def add_to_group(user, group):
+    if not in_group(user, group):
+        if E.is_lite():
+            E.run(["addgroup", user, group])
+        else:
+            E.run(["gpasswd", "-a", user, group])
+
+
+def remove_from_group(user, group):
+    if in_group(user, group):
+        if E.is_lite():
+            E.run(["delgroup", user, group])
+        else:
+            E.run(["gpasswd", "-d", user, group])
+
+
+def setup_student(policy):
+    ensure_group(E.STUDENT_GROUP)
+    # the restricted terminal must be a valid login shell
+    try:
+        shells = open("/etc/shells").read().split()
+    except OSError:
+        shells = []
+    if E.SHELL not in shells:
+        with open("/etc/shells", "a") as f:
+            f.write(E.SHELL + "\n")
+    name = policy["student"]["user"]
+    if not name or not E.user_exists(name):
+        return None
+    add_to_group(name, E.STUDENT_GROUP)
+    for g in ("wheel", "sudo", "adm"):        # a student is never an administrator
+        remove_from_group(name, g)
+    if pwd.getpwnam(name).pw_shell != E.SHELL:
+        if E.is_lite():
+            # BusyBox has no chsh for root use: edit /etc/passwd directly
+            lines = open("/etc/passwd").read().splitlines()
+            out = []
+            for line in lines:
+                p = line.split(":")
+                if p[0] == name and len(p) == 7:
+                    p[6] = E.SHELL
+                    line = ":".join(p)
+                out.append(line)
+            write("/etc/passwd", "\n".join(out) + "\n", 0o644)
+        else:
+            E.run(["usermod", "-s", E.SHELL, name])
+    log("student account: " + name)
+    return name
+
+
+# ---- banned commands and blocked apps: file ACLs --------------------------------
+def resolve(cmd):
+    """The real file a command runs, or None (and None for BusyBox applets:
+    blocking those would block every BusyBox command)."""
+    path = cmd if cmd.startswith("/") else E.which(cmd)
+    if not path or not os.path.exists(path):
+        return None
+    real = os.path.realpath(path)
+    if os.path.basename(real) in E.PROTECTED or os.path.basename(path) in E.PROTECTED:
+        return None
+    if os.path.basename(real) in ("busybox", "busybox.static"):
+        return None
+    return real
+
+
+def apply_acls(policy):
+    want = set()
+    for cmd in policy["terminal"]["banned"]:
+        r = resolve(cmd.strip())
+        if r:
+            want.add(r)
+    apps = E.desktop_apps()
+    for app_id in policy["apps"]["blocked"]:
+        if app_id in apps:
+            r = resolve(apps[app_id][1])
+            if r:
+                want.add(r)
+    have = set(load_json(STATE_ACL, []))
+    if not E.which("setfacl"):
+        log("WARNING: setfacl missing (package acl): banned commands are only blocked in the terminal")
+        return
+    for path in sorted(want):
+        E.run(["setfacl", "-m", "g:%s:---" % E.STUDENT_GROUP, path])
+    for path in sorted(have - want):
+        if os.path.exists(path):
+            E.run(["setfacl", "-x", "g:%s" % E.STUDENT_GROUP, path])
+    os.makedirs(E.STATE, exist_ok=True)
+    with open(STATE_ACL, "w") as f:
+        json.dump(sorted(want), f)
+    log("blocked for students: %d programs" % len(want))
+
+
+def hide_apps(policy, student):
+    """Blocked apps disappear from the student's menu (the ACL blocks them)."""
+    if not student:
+        return
+    pw = pwd.getpwnam(student)
+    d = os.path.join(pw.pw_dir, ".local/share/applications")
+    apps = E.desktop_apps()
+    blocked = set(policy["apps"]["blocked"])
+    os.makedirs(d, exist_ok=True)
+    for path in (pw.pw_dir + "/.local", pw.pw_dir + "/.local/share", d):
+        try:
+            os.chown(path, pw.pw_uid, pw.pw_gid)
+        except OSError:
+            pass
+    for n in os.listdir(d):
+        p = os.path.join(d, n)
+        try:
+            if MARK in open(p).read() and n not in blocked:
+                os.remove(p)
+        except OSError:
+            pass
+    for app_id in blocked:
+        if app_id not in apps:
+            continue
+        text = "[Desktop Entry]\n# %s\nType=Application\nName=%s\nExec=false\nNoDisplay=true\nHidden=true\n" % (MARK, apps[app_id][0])
+        write(os.path.join(d, app_id), text, 0o644)
+
+
+# ---- administrator commands without password (sudo / doas) ---------------------
+def apply_admin_commands(policy):
+    cmds = [c.split() for c in policy["terminal"]["admin_commands"] if c.strip()]
+    if E.is_lite():
+        path = "/etc/doas.d/lineos-edu.conf"
+        lines = ["# " + MARK]
+        for c in cmds:
+            if c[0] in ("doas", "sudo"):
+                c = c[1:]
+            if not c:
+                continue
+            exe = E.which(c[0]) or c[0]
+            rule = "permit nopass :%s as root cmd %s" % (E.STUDENT_GROUP, exe)
+            if len(c) > 1:
+                rule += " args " + " ".join(c[1:])
+            lines.append(rule)
+        if cmds:
+            write(path, "\n".join(lines) + "\n", 0o600)
+        else:
+            remove(path)
+        return
+    path = "/etc/sudoers.d/lineos-edu"
+    lines = ["# " + MARK]
+    for c in cmds:
+        if c[0] in ("sudo", "doas"):
+            c = c[1:]
+        if not c:
+            continue
+        exe = E.which(c[0]) or c[0]
+        args = " ".join(a.replace(",", "\\,").replace(":", "\\:").replace("=", "\\=") for a in c[1:])
+        lines.append("%%%s ALL=(root) NOPASSWD: %s%s" % (E.STUDENT_GROUP, exe, (" " + args) if args else " \"\""))
+    if not cmds:
+        remove(path)
+        return
+    text = "\n".join(lines) + "\n"
+    tmp = "/etc/sudoers.d/.lineos-edu.check"
+    with open(tmp, "w") as f:
+        f.write(text)
+    os.chmod(tmp, 0o440)
+    ok = E.run(["visudo", "-cf", tmp]) == 0 if E.which("visudo") else True
+    if ok:
+        os.replace(tmp, path)
+    else:
+        os.remove(tmp)
+        log("WARNING: the administrator commands are not valid sudo rules, not changed")
+
+
+# ---- polkit: USB sticks, software, network settings ---------------------------
+def apply_polkit(policy):
+    r = policy["restrict"]
+    rules = []
+    if r["block_usb_storage"]:
+        rules.append('action.id.indexOf("org.freedesktop.udisks2.") == 0')
+    if r["block_software"]:
+        rules.append('action.id.indexOf("org.freedesktop.packagekit.") == 0')
+        rules.append('action.id == "org.freedesktop.policykit.exec"')
+        rules.append('action.id.indexOf("org.freedesktop.Flatpak.") == 0')
+    if r["block_network_settings"]:
+        rules.append('action.id == "org.freedesktop.NetworkManager.settings.modify.system"')
+        rules.append('action.id == "org.freedesktop.NetworkManager.network-control"')
+    path = "/etc/polkit-1/rules.d/50-lineos-edu.rules"
+    if not rules:
+        remove(path)
+        return
+    text = ("// %s\n"
+            "polkit.addRule(function(action, subject) {\n"
+            "    if (!subject.isInGroup(\"%s\")) return polkit.Result.NOT_HANDLED;\n"
+            "    if (%s) return polkit.Result.NO;\n"
+            "    return polkit.Result.NOT_HANDLED;\n"
+            "});\n") % (MARK, E.STUDENT_GROUP, " ||\n        ".join(rules))
+    write(path, text, 0o644)
+
+
+# ---- desktop settings lock ------------------------------------------------------
+KDE_KIOSK = """# %s
+# Plasma kiosk for students (read through XDG_CONFIG_DIRS, see lineos-edu-env)
+[KDE Action Restrictions][$i]
+action/options_configure=false
+action/options_configure_keybinding=false
+action/options_configure_toolbars=false
+plasma/allow_configure_when_locked=false
+plasma/plasmashell/unlockedDesktop=false
+plasma-desktop/add_activities=false
+run_command=false
+shell_access=false
+action/switch_user=false
+
+[KDE Control Module Restrictions][$i]
+kcm_users=false
+kcm_networkmanagement=false
+kcm_kwin_scripts=false
+kcm_plymouth=false
+kcm_sddm=false
+kcm_firewall=false
+kcm_users.desktop=false
+kcm_about-distro=true
+"""
+
+XFCE_KIOSK = """# %s
+# Only administrators (wheel) may change these parts of Xfce.
+[xfce4-panel]
+CustomizePanel=root,%%wheel
+
+[xfce4-session]
+CustomizeSplash=root,%%wheel
+CustomizeChooser=root,%%wheel
+CustomizeLogout=root,%%wheel
+CustomizeCompatibility=root,%%wheel
+CustomizeSecurity=root,%%wheel
+
+[xfdesktop]
+CustomizeBackdrop=%s
+CustomizeDesktopMenu=root,%%wheel
+CustomizeWindowlist=root,%%wheel
+CustomizeDesktopIcons=root,%%wheel
+UserMenu=root,%%wheel
+"""
+
+DCONF_LOCKS_SETTINGS = [
+    "/org/gnome/desktop/lockdown/disable-command-line",
+    "/org/gnome/desktop/lockdown/disable-user-switching",
+    "/org/gnome/desktop/lockdown/user-administration-disabled",
+    "/org/gnome/desktop/lockdown/disable-printing",
+]
+DCONF_LOCKS_WALLPAPER = [
+    "/org/gnome/desktop/background/picture-uri",
+    "/org/gnome/desktop/background/picture-uri-dark",
+    "/org/cinnamon/desktop/background/picture-uri",
+    "/org/mate/desktop/background/picture-filename",
+]
+
+
+def apply_settings_lock(policy):
+    r = policy["restrict"]
+    flag = E.ETC + "/lock-settings"
+    if r["lock_settings"] or r["lock_wallpaper"]:
+        write(flag, "# " + MARK + "\n")
+        kde = KDE_KIOSK % MARK
+        if r["lock_wallpaper"]:
+            kde = kde.replace("kcm_about-distro=true\n", "kcm_about-distro=true\nkcm_wallpaper=false\n")
+        write(E.ETC + "/xdg/kdeglobals", kde)
+        # GNOME, Cinnamon, MATE, Budgie: own dconf profile for students
+        write("/etc/dconf/profile/lineos-student", "user-db:user\nsystem-db:lineos-student\n")
+        keys = ["[org/gnome/desktop/lockdown]", "disable-command-line=%s" % ("true" if policy["terminal"]["mode"] == "off" else "false"),
+                "disable-user-switching=true", "user-administration-disabled=true"]
+        write("/etc/dconf/db/lineos-student.d/00-lineos-edu", "# %s\n%s\n" % (MARK, "\n".join(keys)))
+        locks = DCONF_LOCKS_SETTINGS + (DCONF_LOCKS_WALLPAPER if r["lock_wallpaper"] else [])
+        write("/etc/dconf/db/lineos-student.d/locks/00-lineos-edu", "\n".join(locks) + "\n")
+        kiosk = "/etc/xdg/xfce4/kiosk/kioskrc"
+        try:
+            existing = open(kiosk).read()
+        except OSError:
+            existing = MARK
+        if MARK in existing:
+            write(kiosk, XFCE_KIOSK % (MARK, "root,%wheel" if r["lock_wallpaper"] else "ALL"))
+    else:
+        remove(flag)
+        for p in (E.ETC + "/xdg/kdeglobals",
+                  "/etc/dconf/profile/lineos-student", "/etc/dconf/db/lineos-student.d/00-lineos-edu",
+                  "/etc/dconf/db/lineos-student.d/locks/00-lineos-edu"):
+            remove(p)
+        try:
+            if MARK in open("/etc/xdg/xfce4/kiosk/kioskrc").read():
+                remove("/etc/xdg/xfce4/kiosk/kioskrc")
+        except OSError:
+            pass
+    if E.which("dconf") and os.path.isdir("/etc/dconf/db"):
+        E.run(["dconf", "update"])
+
+
+# ---- text consoles (Ctrl+Alt+F1..F6) ------------------------------------------
+def apply_consoles(policy):
+    off = policy["restrict"]["disable_consoles"]
+    if E.is_lite():
+        path = "/etc/inittab"
+        try:
+            lines = open(path).read().splitlines()
+        except OSError:
+            return
+        out = []
+        for line in lines:
+            m = re.match(r"^(#LINEOS-EDU# )?(tty[2-6]::respawn:.*)$", line)
+            if m:
+                line = ("#LINEOS-EDU# " + m.group(2)) if off else m.group(2)
+            out.append(line)
+        if write(path, "\n".join(out) + "\n", 0o644):
+            E.run(["kill", "-HUP", "1"])
+        return
+    path = "/etc/systemd/logind.conf.d/50-lineos-edu.conf"
+    if off:
+        write(path, "# %s\n[Login]\nNAutoVTs=0\nReserveVT=0\n" % MARK)
+    else:
+        remove(path)
+
+
+# ---- web filter: family DNS and safer Firefox -----------------------------------
+FAMILY_DNS = ["185.228.168.168", "185.228.169.168"]   # CleanBrowsing Family: SafeSearch, adult content blocked
+FAMILY_DNS6 = ["2a0d:2a00:1::", "2a0d:2a00:2::"]
+
+
+def firefox_policy_files():
+    out = []
+    for p in ("/etc/firefox/policies/policies.json", "/usr/lib/firefox/distribution/policies.json"):
+        if os.path.exists(p) or os.path.isdir(os.path.dirname(p)):
+            out.append(p)
+    return out[:1] or ["/etc/firefox/policies/policies.json"]
+
+
+def apply_web(policy):
+    r = policy["restrict"]
+    nm = "/etc/NetworkManager/conf.d/90-lineos-edu-dns.conf"
+    if r["web_filter"]:
+        write(nm, "# %s\n[global-dns]\nsearches=\n\n[global-dns-domain-*]\nservers=%s\n" % (MARK, ",".join(FAMILY_DNS + FAMILY_DNS6)))
+    else:
+        remove(nm)
+    if os.path.isdir("/etc/NetworkManager"):
+        E.run(["nmcli", "general", "reload", "conf"])
+        E.run(["nmcli", "general", "reload", "dns-rc"])
+
+    ours = {}
+    if r["web_filter"]:
+        ours["DNSOverHTTPS"] = {"Enabled": False, "Locked": True}
+        ours["DisablePrivateBrowsing"] = True
+    if r["browser_devtools_off"]:
+        ours["DisableDeveloperTools"] = True
+        ours["BlockAboutConfig"] = True
+    if r["block_software"]:
+        ours["ExtensionSettings"] = {"*": {"installation_mode": "blocked",
+                                           "blocked_install_message": "Your administrator does not allow add-ons on this computer."}}
+    old_keys = set(load_json(STATE_FF, []))
+    for path in firefox_policy_files():
+        data = load_json(path, {"policies": {}})
+        pol = data.setdefault("policies", {})
+        for k in old_keys - set(ours):
+            pol.pop(k, None)
+        pol.update(ours)
+        if pol or os.path.exists(path):
+            write(path, json.dumps(data, indent=2) + "\n")
+    os.makedirs(E.STATE, exist_ok=True)
+    with open(STATE_FF, "w") as f:
+        json.dump(sorted(ours), f)
+
+
+# ---- boot menu password (GRUB) --------------------------------------------------
+def apply_boot(policy):
+    want = policy["restrict"]["boot_password"]
+    hashfile = E.ETC + "/grub.pbkdf2"
+    script = "/etc/grub.d/01_lineos_edu"
+    linux = "/etc/grub.d/10_linux"
+    changed = False
+    if want and os.path.exists(hashfile):
+        h = open(hashfile).read().strip()
+        changed |= write(script, "#!/bin/sh\n# %s\ncat << 'EOF'\nset superusers=\"lineosadmin\"\npassword_pbkdf2 lineosadmin %s\nEOF\n" % (MARK, h), 0o700)
+        if os.path.exists(linux):
+            t = open(linux).read()
+            n = re.sub(r'^(CLASS="--class gnu-linux --class gnu --class os)"', r'\1 --unrestricted"', t, count=1, flags=re.M)
+            if n != t:
+                changed |= write(linux, n, 0o755)
+    else:
+        changed |= remove(script)
+        if os.path.exists(linux):
+            t = open(linux).read()
+            n = t.replace(' --unrestricted"', '"')
+            if n != t:
+                changed |= write(linux, n, 0o755)
+    if changed and os.path.exists("/boot/grub/grub.cfg") and E.which("grub-mkconfig"):
+        E.run(["grub-mkconfig", "-o", "/boot/grub/grub.cfg"])
+        log("boot menu updated")
+
+
+# ---- classroom (Veyon) ----------------------------------------------------------
+def apply_classroom(policy):
+    role = policy["classroom"]["role"]
+    if not E.which("veyon-cli"):
+        return
+    student_pc = role == "student"
+    if E.has_systemd() or (not E.is_lite() and E.which("systemctl")):
+        E.run(["systemctl", "enable", "veyon.service"] if student_pc else ["systemctl", "disable", "veyon.service"])
+        if os.path.isdir("/run/systemd/system"):
+            E.run(["systemctl", "restart" if student_pc else "stop", "veyon.service"])
+    elif E.which("rc-update"):
+        E.run(["rc-update", "add" if student_pc else "del", "veyon", "default"])
+        E.run(["rc-service", "veyon", "restart" if student_pc else "stop"])
+
+
+# ---- student account reset at start --------------------------------------------
+def reset_student(policy, student):
+    if not student or not policy["student"]["reset_at_start"]:
+        return
+    pw = pwd.getpwnam(student)
+    tpl = E.STATE + "/student-template"
+    if not os.path.isdir(tpl):
+        shutil.copytree("/etc/skel", tpl, symlinks=True)
+    keep = ["Documents"] if policy["student"]["keep_documents"] else []
+    home = pw.pw_dir
+    os.makedirs(home, exist_ok=True)
+    for n in os.listdir(home):
+        if n in keep:
+            continue
+        p = os.path.join(home, n)
+        if os.path.isdir(p) and not os.path.islink(p):
+            shutil.rmtree(p, ignore_errors=True)
+        else:
+            try:
+                os.remove(p)
+            except OSError:
+                pass
+    for n in os.listdir(tpl):
+        if n in keep and os.path.exists(os.path.join(home, n)):
+            continue
+        s, d = os.path.join(tpl, n), os.path.join(home, n)
+        if os.path.isdir(s) and not os.path.islink(s):
+            shutil.copytree(s, d, symlinks=True)
+        else:
+            shutil.copy2(s, d, follow_symlinks=False)
+    E.run(["chown", "-R", "%d:%d" % (pw.pw_uid, pw.pw_gid), home])
+    os.chmod(home, 0o700)
+    log("student account reset")
+
+
+def main():
+    if os.geteuid() != 0:
+        sys.exit("lineos-edu-apply: run as root")
+    if not os.path.exists(E.ENABLED):
+        log("the Education Edition is not enabled on this computer")
+        return 0
+    policy = E.load_policy()
+    student = setup_student(policy)
+    if "--boot" in sys.argv:
+        reset_student(policy, student)
+    steps = (apply_acls, apply_admin_commands, apply_polkit, apply_settings_lock,
+             apply_consoles, apply_web, apply_boot, apply_classroom)
+    failed = 0
+    for step in steps:
+        try:
+            step(policy)
+        except Exception as e:   # one step failing must not stop the others
+            failed += 1
+            print("lineos-edu: %s failed: %s" % (step.__name__, e), file=sys.stderr)
+    try:
+        hide_apps(policy, student)
+    except Exception as e:
+        failed += 1
+        print("lineos-edu: hide_apps failed: %s" % e, file=sys.stderr)
+    log("policy applied" + (" (%d steps failed)" % failed if failed else ""))
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

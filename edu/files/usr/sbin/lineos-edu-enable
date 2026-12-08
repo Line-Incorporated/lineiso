@@ -1,0 +1,49 @@
+#!/bin/sh
+#
+# LineOS Education Edition - Copyright (c) Line Inc. All rights reserved.
+# https://lineinc.ro
+#
+#   lineos-edu-enable            make this computer an Education Edition computer
+#                                (the installer runs it; the first administrator
+#                                login then opens the Education Panel setup)
+#   lineos-edu-enable --disable  back to the normal edition (rules removed)
+set -e
+ETC=/etc/lineos-edu
+[ "$(id -u)" = 0 ] || { echo "run as root" >&2; exit 1; }
+
+if [ "$1" = --disable ]; then
+    rm -f "$ETC/enabled"
+    # an empty policy removes every rule the Education Edition set up
+    python3 - << 'PY'
+import sys; sys.path.insert(0, "/usr/lib/lineos-edu")
+import lineosedu as E, json
+p = E.load_policy()
+p["terminal"].update({"mode": "open", "banned": [], "admin_commands": []})
+p["apps"]["blocked"] = []
+p["restrict"] = {k: False for k in p["restrict"]}
+p["student"]["reset_at_start"] = False
+E.save_policy(p)
+PY
+    touch "$ETC/enabled"; /usr/sbin/lineos-edu-apply --quiet || true; rm -f "$ETC/enabled"
+    if command -v systemctl >/dev/null 2>&1; then systemctl disable lineos-edu.service >/dev/null 2>&1 || true
+    elif command -v rc-update >/dev/null 2>&1; then rc-update del lineos-edu boot >/dev/null 2>&1 || true; fi
+    echo "Education Edition turned off."
+    exit 0
+fi
+
+mkdir -p "$ETC" /var/lib/lineos-edu
+if [ ! -f "$ETC/policy.json" ]; then
+    python3 - << 'PY'
+import sys; sys.path.insert(0, "/usr/lib/lineos-edu")
+import lineosedu as E
+E.save_policy(E.apply_template(E.load_policy(), "20-secondary"))
+PY
+fi
+touch "$ETC/enabled"
+if command -v systemctl >/dev/null 2>&1 && [ ! -e /etc/alpine-release ]; then
+    systemctl enable lineos-edu.service >/dev/null 2>&1 || true
+elif command -v rc-update >/dev/null 2>&1; then
+    rc-update add lineos-edu boot >/dev/null 2>&1 || true
+fi
+/usr/sbin/lineos-edu-apply --quiet || true
+echo "Education Edition enabled. The first administrator login opens the Education Panel."

@@ -21,6 +21,22 @@ paths=(
     /usr/bin/lineos-branding
     /usr/bin/lineos-welcome
     /usr/bin/lineos-update
+    /usr/bin/lineos-terminal
+    /usr/bin/lineos-desktop-defaults
+    /usr/share/icons/LineOS
+    /usr/share/themes/LineOS-Dark
+    /usr/share/backgrounds/lineos
+    /usr/share/gnome-background-properties/lineos.xml
+    /usr/share/cinnamon-background-properties/lineos.xml
+    /usr/share/mate-background-properties/lineos.xml
+    /usr/share/glib-2.0/schemas/99_lineos.gschema.override
+    /usr/share/lineos/i3
+    /etc/xdg/i3/config
+    /etc/xdg/i3status/config
+    /etc/dunst/dunstrc.d/50-lineos.conf
+    /etc/xdg/autostart/lineos-desktop-defaults.desktop
+    /etc/xdg/gtk-3.0/settings.ini
+    /etc/xdg/gtk-4.0/settings.ini
     /usr/share/applications/lineos-welcome.desktop
     /usr/share/libalpm/hooks/zz-lineos-branding.hook
     /usr/lib/lineos-release
@@ -58,7 +74,7 @@ for pattern in "${paths[@]}"; do
     done
 done
 
-chmod 755 "$ROOT/usr/bin/lineos-branding" "$ROOT/usr/bin/lineos-welcome" "$ROOT/usr/bin/lineos-update" 2>/dev/null
+chmod 755 "$ROOT/usr/bin/lineos-branding" "$ROOT/usr/bin/lineos-welcome" "$ROOT/usr/bin/lineos-update" "$ROOT/usr/bin/lineos-terminal" "$ROOT/usr/bin/lineos-desktop-defaults" 2>/dev/null
 chroot "$ROOT" /usr/bin/lineos-branding || log "WARNING: lineos-branding failed in target"
 log "LineOS branding copied to $ROOT"
 exit 0

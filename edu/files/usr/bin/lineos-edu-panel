@@ -1,0 +1,678 @@
+#!/usr/bin/env python3
+#
+# LineOS Education Panel - Copyright (c) Line Inc. All rights reserved.
+# https://lineinc.ro
+#
+# The administrator decides here what students can do on this computer.
+# Runs as root (pkexec asks for the administrator's password; students are
+# not administrators, so they cannot open it).
+#   lineos-edu-panel            the panel
+#   lineos-edu-panel --setup    first start of the Education Edition: role of
+#                               this computer, student account, template
+
+import ipaddress
+import os
+import pwd
+import socket
+import subprocess
+import sys
+import threading
+
+sys.path.insert(0, "/usr/lib/lineos-edu")
+import lineosedu as E  # noqa: E402
+
+import gi  # noqa: E402
+gi.require_version("Gtk", "3.0")
+from gi.repository import Gtk, GLib, Gdk  # noqa: E402
+
+TITLE = "LineOS Education Panel"
+GREEN = "#39c653"
+VEYON_KEY = "lineos-classroom"
+VEYON_PORT = 11100
+
+CSS = b"""
+.lineos-header { background: #16181a; padding: 14px 18px; }
+.lineos-title { font-size: 18px; font-weight: bold; color: #f0f2f4; }
+.lineos-sub { color: #8a9096; }
+.lineos-green { color: #39c653; font-weight: bold; }
+.lineos-card { border: 1px solid alpha(#8a9096, 0.35); border-radius: 8px; padding: 12px; }
+.lineos-note { color: #8a9096; font-size: 90%; }
+button.suggested-action { background: #39c653; color: #ffffff; border-color: #2fa845; }
+"""
+
+RESTRICTIONS = [
+    ("lock_settings", "Lock the desktop settings",
+     "Students cannot change the panel, system settings, users or network setup."),
+    ("lock_wallpaper", "Lock the wallpaper", "The school wallpaper stays."),
+    ("block_usb_storage", "Block USB sticks and other drives",
+     "Students cannot open USB sticks, memory cards or external disks."),
+    ("block_software", "Block installing software and add-ons",
+     "No app installs, no Flatpaks, no browser add-ons, no administrator tools."),
+    ("block_network_settings", "Lock the network settings", "Wi-Fi and network setup stay as the administrator set them."),
+    ("web_filter", "Family web filter",
+     "Adult websites are blocked and SafeSearch is forced (CleanBrowsing Family DNS), private browsing is off."),
+    ("browser_devtools_off", "Turn off the browser developer tools", "Also blocks about:config in Firefox."),
+    ("disable_consoles", "Turn off the text consoles",
+     "Ctrl+Alt+F2...F6 no longer open a text login."),
+    ("boot_password", "Protect the boot menu with a password",
+     "LineOS starts normally; changing boot options needs the boot password."),
+]
+
+TERMINAL_MODES = [
+    ("off", "Off", "Students cannot use a terminal."),
+    ("ask", "Administrator password", "The terminal opens only after an administrator types their password."),
+    ("allowlist", "Allowed commands only", "Only the commands on the list below run; no pipes or redirections."),
+    ("open", "Open", "A normal terminal. The banned commands below stay blocked."),
+]
+
+
+def run_as_admin_user(cmd):
+    """Start a program as the administrator that opened the panel (not root)."""
+    uid = os.environ.get("PKEXEC_UID")
+    if uid is None:
+        subprocess.Popen(cmd)
+        return
+    user = pwd.getpwuid(int(uid)).pw_name
+    env = ["DISPLAY=" + os.environ.get("DISPLAY", ":0")]
+    for k in ("WAYLAND_DISPLAY", "XAUTHORITY", "XDG_RUNTIME_DIR", "DBUS_SESSION_BUS_ADDRESS"):
+        if os.environ.get(k):
+            env.append("%s=%s" % (k, os.environ[k]))
+    if "XDG_RUNTIME_DIR=" not in " ".join(env):
+        env.append("XDG_RUNTIME_DIR=/run/user/" + uid)
+    runner = ["runuser", "-u", user, "--"] if E.which("runuser") else ["su", user, "-s", "/bin/sh", "-c"]
+    if runner[0] == "su":
+        subprocess.Popen(runner + ["env " + " ".join(env) + " " + " ".join(cmd)])
+    else:
+        subprocess.Popen(runner + ["env"] + env + cmd)
+
+
+def label(text, css=None, wrap=True, xalign=0.0, markup=False):
+    lb = Gtk.Label()
+    if markup:
+        lb.set_markup(text)
+    else:
+        lb.set_text(text)
+    lb.set_xalign(xalign)
+    lb.set_line_wrap(wrap)
+    if css:
+        lb.get_style_context().add_class(css)
+    return lb
+
+
+def message(parent, text, secondary=None, kind=Gtk.MessageType.INFO):
+    d = Gtk.MessageDialog(transient_for=parent, modal=True, message_type=kind,
+                          buttons=Gtk.ButtonsType.OK, text=text)
+    if secondary:
+        d.format_secondary_text(secondary)
+    d.run()
+    d.destroy()
+
+
+def ask_password(parent, title, text):
+    d = Gtk.Dialog(title=title, transient_for=parent, modal=True)
+    d.add_buttons("Cancel", Gtk.ResponseType.CANCEL, "OK", Gtk.ResponseType.OK)
+    box = d.get_content_area()
+    box.set_spacing(8)
+    box.set_border_width(12)
+    box.add(label(text))
+    e1, e2 = Gtk.Entry(visibility=False), Gtk.Entry(visibility=False)
+    e1.set_placeholder_text("Password")
+    e2.set_placeholder_text("Password again")
+    box.add(e1)
+    box.add(e2)
+    d.show_all()
+    while d.run() == Gtk.ResponseType.OK:
+        if e1.get_text() and e1.get_text() == e2.get_text():
+            pw = e1.get_text()
+            d.destroy()
+            return pw
+        message(d, "The two passwords are not the same (or empty).", kind=Gtk.MessageType.WARNING)
+    d.destroy()
+    return None
+
+
+class ListEditor(Gtk.Box):
+    """An editable list of strings (commands)."""
+
+    def __init__(self, items, placeholder):
+        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        self.store = Gtk.ListStore(str)
+        for i in items:
+            self.store.append([i])
+        view = Gtk.TreeView(model=self.store, headers_visible=False)
+        r = Gtk.CellRendererText(editable=True)
+        r.connect("edited", lambda _r, p, t: self.store.set_value(self.store.get_iter(p), 0, t.strip()))
+        view.append_column(Gtk.TreeViewColumn("", r, text=0))
+        self.view = view
+        sw = Gtk.ScrolledWindow()
+        sw.set_min_content_height(130)
+        sw.add(view)
+        self.pack_start(sw, True, True, 0)
+        row = Gtk.Box(spacing=6)
+        self.entry = Gtk.Entry(placeholder_text=placeholder)
+        self.entry.connect("activate", self.add)
+        add = Gtk.Button(label="Add")
+        add.connect("clicked", self.add)
+        rem = Gtk.Button(label="Remove")
+        rem.connect("clicked", self.remove)
+        row.pack_start(self.entry, True, True, 0)
+        row.pack_start(add, False, False, 0)
+        row.pack_start(rem, False, False, 0)
+        self.pack_start(row, False, False, 0)
+
+    def add(self, *_):
+        t = self.entry.get_text().strip()
+        if t and t not in self.items():
+            self.store.append([t])
+        self.entry.set_text("")
+
+    def remove(self, *_):
+        model, it = self.view.get_selection().get_selected()
+        if it:
+            model.remove(it)
+
+    def items(self):
+        return [r[0] for r in self.store if r[0].strip()]
+
+    def set_items(self, items):
+        self.store.clear()
+        for i in items:
+            self.store.append([i])
+
+
+class Panel(Gtk.Window):
+    def __init__(self, setup=False):
+        super().__init__(title=TITLE)
+        self.set_default_size(860, 640)
+        self.set_icon_name("lineos-edu")
+        self.policy = E.load_policy()
+        self.setup_mode = setup
+
+        root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        self.add(root)
+        header = Gtk.Box(spacing=12)
+        header.get_style_context().add_class("lineos-header")
+        img = Gtk.Image.new_from_icon_name("lineos", Gtk.IconSize.DIALOG)
+        header.pack_start(img, False, False, 0)
+        tb = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        tb.pack_start(label(TITLE, "lineos-title"), False, False, 0)
+        tb.pack_start(label(E.product() + " - by Line Inc.", "lineos-sub"), False, False, 0)
+        header.pack_start(tb, True, True, 0)
+        root.pack_start(header, False, False, 0)
+
+        self.nb = Gtk.Notebook()
+        self.nb.set_border_width(10)
+        root.pack_start(self.nb, True, True, 0)
+        self.nb.append_page(self.page_student(), Gtk.Label(label="Student"))
+        self.nb.append_page(self.page_terminal(), Gtk.Label(label="Terminal"))
+        self.nb.append_page(self.page_apps(), Gtk.Label(label="Apps"))
+        self.nb.append_page(self.page_restrictions(), Gtk.Label(label="Restrictions"))
+        self.nb.append_page(self.page_classroom(), Gtk.Label(label="Classroom"))
+
+        bar = Gtk.Box(spacing=8)
+        bar.set_border_width(10)
+        self.status = label("", "lineos-note")
+        bar.pack_start(self.status, True, True, 0)
+        close = Gtk.Button(label="Close")
+        close.connect("clicked", lambda *_: self.destroy())
+        apply = Gtk.Button(label="Save and apply")
+        apply.get_style_context().add_class("suggested-action")
+        apply.connect("clicked", self.on_apply)
+        bar.pack_end(apply, False, False, 0)
+        bar.pack_end(close, False, False, 0)
+        root.pack_start(bar, False, False, 0)
+        self.load_into_widgets()
+
+    # ---- pages ------------------------------------------------------------
+    def scroll(self, box):
+        sw = Gtk.ScrolledWindow()
+        sw.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        box.set_border_width(14)
+        sw.add(box)
+        return sw
+
+    def page_student(self):
+        b = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        b.pack_start(label("<b>Template</b>", markup=True), False, False, 0)
+        b.pack_start(label("Start from a ready-made set of rules, then change what you need.", "lineos-note"), False, False, 0)
+        row = Gtk.Box(spacing=8)
+        self.tpl = Gtk.ComboBoxText()
+        self.tpl_desc = label("", "lineos-note")
+        for tid, name, _d, _p in E.templates():
+            self.tpl.append(tid, name)
+        self.tpl.connect("changed", lambda c: self.tpl_desc.set_text(
+            next((d for t, _n, d, _p in E.templates() if t == c.get_active_id()), "")))
+        use = Gtk.Button(label="Use this template")
+        use.connect("clicked", self.on_template)
+        row.pack_start(self.tpl, True, True, 0)
+        row.pack_start(use, False, False, 0)
+        b.pack_start(row, False, False, 0)
+        b.pack_start(self.tpl_desc, False, False, 0)
+
+        b.pack_start(Gtk.Separator(), False, False, 6)
+        b.pack_start(label("<b>Student account</b>", markup=True), False, False, 0)
+        grid = Gtk.Grid(column_spacing=10, row_spacing=8)
+        self.st_user = Gtk.Entry()
+        self.st_name = Gtk.Entry()
+        grid.attach(label("Login name"), 0, 0, 1, 1)
+        grid.attach(self.st_user, 1, 0, 1, 1)
+        grid.attach(label("Full name"), 0, 1, 1, 1)
+        grid.attach(self.st_name, 1, 1, 1, 1)
+        b.pack_start(grid, False, False, 0)
+        self.st_state = label("", "lineos-note")
+        b.pack_start(self.st_state, False, False, 0)
+        row = Gtk.Box(spacing=8)
+        create = Gtk.Button(label="Create the student account")
+        create.connect("clicked", self.on_create_student)
+        pw = Gtk.Button(label="Set the student's password")
+        pw.connect("clicked", self.on_student_password)
+        row.pack_start(create, False, False, 0)
+        row.pack_start(pw, False, False, 0)
+        b.pack_start(row, False, False, 0)
+
+        b.pack_start(Gtk.Separator(), False, False, 6)
+        self.st_reset = Gtk.CheckButton(label="Reset the student account at every start (a clean desktop for every class)")
+        self.st_keep = Gtk.CheckButton(label="Keep the Documents folder when resetting")
+        b.pack_start(self.st_reset, False, False, 0)
+        b.pack_start(self.st_keep, False, False, 0)
+        snap = Gtk.Button(label="Use the student's current desktop as the clean state")
+        snap.connect("clicked", self.on_snapshot)
+        b.pack_start(snap, False, False, 0)
+        b.pack_start(label("Log in as the student, set up the desktop the way it should always look, log out, "
+                           "then press this button.", "lineos-note"), False, False, 0)
+        return self.scroll(b)
+
+    def page_terminal(self):
+        b = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        b.pack_start(label("<b>What happens when a student opens a terminal</b>", markup=True), False, False, 0)
+        self.term_radio = {}
+        group = None
+        for mode, name, desc in TERMINAL_MODES:
+            r = Gtk.RadioButton.new_with_label_from_widget(group, name)
+            group = group or r
+            self.term_radio[mode] = r
+            b.pack_start(r, False, False, 0)
+            d = label(desc, "lineos-note")
+            d.set_margin_start(26)
+            b.pack_start(d, False, False, 0)
+        grid = Gtk.Grid(column_spacing=14, row_spacing=6, column_homogeneous=True)
+        self.allowed = ListEditor([], "command, e.g. ls or python3")
+        self.admin_cmds = ListEditor([], "e.g. %s %s" % (E.elevate_tool(), " ".join(E.update_command())))
+        self.banned = ListEditor([], "program, e.g. ssh")
+        grid.attach(label("<b>Allowed commands</b>", markup=True), 0, 0, 1, 1)
+        grid.attach(label("<b>Run as administrator, no password</b>", markup=True), 1, 0, 1, 1)
+        grid.attach(label("<b>Banned for students</b>", markup=True), 2, 0, 1, 1)
+        grid.attach(self.allowed, 0, 1, 1, 1)
+        grid.attach(self.admin_cmds, 1, 1, 1, 1)
+        grid.attach(self.banned, 2, 1, 1, 1)
+        b.pack_start(grid, True, True, 6)
+        b.pack_start(label("A single word allows that command with any arguments. Administrator commands run "
+                           "exactly as written (for example \"%s %s\"). Banned programs are blocked for students "
+                           "everywhere, not only in the terminal." % (E.elevate_tool(), " ".join(E.update_command())),
+                           "lineos-note"), False, False, 0)
+        return self.scroll(b)
+
+    def page_apps(self):
+        b = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        b.pack_start(label("<b>Apps students may not use</b>", markup=True), False, False, 0)
+        b.pack_start(label("Ticked apps disappear from the student's menu and cannot be started by students.",
+                           "lineos-note"), False, False, 0)
+        self.app_store = Gtk.ListStore(bool, str, str)   # blocked, name, desktop id
+        view = Gtk.TreeView(model=self.app_store)
+        tog = Gtk.CellRendererToggle()
+        tog.connect("toggled", lambda _r, p: self.app_store.set_value(
+            self.app_store.get_iter(p), 0, not self.app_store[p][0]))
+        view.append_column(Gtk.TreeViewColumn("Blocked", tog, active=0))
+        col = Gtk.TreeViewColumn("App", Gtk.CellRendererText(), text=1)
+        col.set_expand(True)
+        view.append_column(col)
+        view.append_column(Gtk.TreeViewColumn("", Gtk.CellRendererText(foreground="#8a9096"), text=2))
+        sw = Gtk.ScrolledWindow()
+        sw.add(view)
+        b.pack_start(sw, True, True, 0)
+        b.set_border_width(14)
+        return b
+
+    def page_restrictions(self):
+        b = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        self.restrict = {}
+        for key, name, desc in RESTRICTIONS:
+            c = Gtk.CheckButton(label=name)
+            self.restrict[key] = c
+            b.pack_start(c, False, False, 0)
+            d = label(desc, "lineos-note")
+            d.set_margin_start(26)
+            d.set_margin_bottom(4)
+            b.pack_start(d, False, False, 0)
+        pwb = Gtk.Button(label="Set the boot password")
+        pwb.connect("clicked", self.on_boot_password)
+        pwb.set_halign(Gtk.Align.START)
+        b.pack_start(pwb, False, False, 4)
+        return self.scroll(b)
+
+    def page_classroom(self):
+        b = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        b.pack_start(label("<b>Classroom (Veyon)</b>", markup=True), False, False, 0)
+        b.pack_start(label("The teacher's computer shows the screens of the student computers, can lock them, "
+                           "show the teacher's screen to everyone, send messages and turn computers off. "
+                           "Teachers on Windows can use Veyon Master for Windows with the same key.",
+                           "lineos-note"), False, False, 0)
+        if not E.which("veyon-cli"):
+            b.pack_start(label("Veyon is not installed. Install the package \"veyon\" from the LineOS Education repository.",
+                               "lineos-green"), False, False, 0)
+        self.role_student = Gtk.RadioButton.new_with_label_from_widget(None, "Student computer (can be watched by the teacher)")
+        self.role_teacher = Gtk.RadioButton.new_with_label_from_widget(self.role_student, "Teacher computer (watches the classroom)")
+        b.pack_start(self.role_student, False, False, 0)
+        b.pack_start(self.role_teacher, False, False, 0)
+
+        t = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        t.get_style_context().add_class("lineos-card")
+        t.pack_start(label("<b>Teacher computer</b>", markup=True), False, False, 0)
+        row = Gtk.Box(spacing=8)
+        mk = Gtk.Button(label="1. Create the classroom key and save it")
+        mk.connect("clicked", self.on_create_key)
+        master = Gtk.Button(label="Open the classroom (Veyon Master)")
+        master.get_style_context().add_class("suggested-action")
+        master.connect("clicked", lambda *_: run_as_admin_user(["veyon-master"]))
+        row.pack_start(mk, False, False, 0)
+        row.pack_start(master, False, False, 0)
+        t.pack_start(row, False, False, 0)
+        t.pack_start(label("Save the key on a USB stick and import it on every student computer.", "lineos-note"), False, False, 0)
+        t.pack_start(label("<b>2. Student computers in this classroom</b>", markup=True), False, False, 0)
+        self.computers = ListEditor([], "computer name or IP address")
+        t.pack_start(self.computers, True, True, 0)
+        scan = Gtk.Button(label="Find student computers on this network")
+        scan.connect("clicked", self.on_scan)
+        t.pack_start(scan, False, False, 0)
+        b.pack_start(t, False, False, 0)
+
+        s = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        s.get_style_context().add_class("lineos-card")
+        s.pack_start(label("<b>Student computer</b>", markup=True), False, False, 0)
+        imp = Gtk.Button(label="Import the teacher's classroom key")
+        imp.connect("clicked", self.on_import_key)
+        imp.set_halign(Gtk.Align.START)
+        s.pack_start(imp, False, False, 0)
+        self.key_state = label("", "lineos-note")
+        s.pack_start(self.key_state, False, False, 0)
+        b.pack_start(s, False, False, 0)
+        return self.scroll(b)
+
+    # ---- policy <-> widgets ----------------------------------------------------
+    def load_into_widgets(self):
+        p = self.policy
+        if p.get("template"):
+            self.tpl.set_active_id(p["template"])
+        self.st_user.set_text(p["student"]["user"])
+        self.st_name.set_text(p["student"]["full_name"])
+        self.st_reset.set_active(p["student"]["reset_at_start"])
+        self.st_keep.set_active(p["student"]["keep_documents"])
+        self.update_student_state()
+        self.term_radio.get(p["terminal"]["mode"], self.term_radio["ask"]).set_active(True)
+        self.allowed.set_items(p["terminal"]["allowed"])
+        self.admin_cmds.set_items(p["terminal"]["admin_commands"])
+        self.banned.set_items(p["terminal"]["banned"])
+        self.app_store.clear()
+        apps = E.desktop_apps()
+        blocked = set(p["apps"]["blocked"])
+        for app_id, (name, _exe) in sorted(apps.items(), key=lambda kv: kv[1][0].lower()):
+            self.app_store.append([app_id in blocked, name, app_id])
+        for key, c in self.restrict.items():
+            c.set_active(bool(p["restrict"].get(key)))
+        (self.role_teacher if p["classroom"]["role"] == "teacher" else self.role_student).set_active(True)
+        self.computers.set_items(p["classroom"]["computers"])
+        self.key_state.set_text("The teacher's key is imported." if p["classroom"].get("teacher_key_imported")
+                                else "No teacher key imported yet.")
+
+    def read_widgets(self):
+        p = self.policy
+        p["student"]["user"] = self.st_user.get_text().strip()
+        p["student"]["full_name"] = self.st_name.get_text().strip() or "Student"
+        p["student"]["reset_at_start"] = self.st_reset.get_active()
+        p["student"]["keep_documents"] = self.st_keep.get_active()
+        p["terminal"]["mode"] = next(m for m, r in self.term_radio.items() if r.get_active())
+        p["terminal"]["allowed"] = self.allowed.items()
+        p["terminal"]["admin_commands"] = self.admin_cmds.items()
+        p["terminal"]["banned"] = [c for c in self.banned.items() if c not in E.PROTECTED]
+        p["apps"]["blocked"] = [r[2] for r in self.app_store if r[0]]
+        for key, c in self.restrict.items():
+            p["restrict"][key] = c.get_active()
+        p["classroom"]["role"] = "teacher" if self.role_teacher.get_active() else "student"
+        p["classroom"]["computers"] = self.computers.items()
+
+    def update_student_state(self):
+        u = self.st_user.get_text().strip()
+        if u and E.user_exists(u):
+            self.st_state.set_markup('<span foreground="%s">The account "%s" exists and is a student account.</span>'
+                                     % (GREEN, GLib.markup_escape_text(u)))
+        else:
+            self.st_state.set_text("No student account yet: create it below.")
+
+    # ---- actions ------------------------------------------------------------
+    def on_template(self, *_):
+        tid = self.tpl.get_active_id()
+        if not tid:
+            return
+        self.read_widgets()
+        self.policy = E.apply_template(self.policy, tid)
+        self.load_into_widgets()
+        self.status.set_text("Template loaded - press \"Save and apply\" to use it.")
+
+    def on_create_student(self, *_):
+        u = self.st_user.get_text().strip().lower()
+        name = self.st_name.get_text().strip() or "Student"
+        if not u or not u.replace("-", "").replace("_", "").isalnum() or u[0].isdigit():
+            message(self, "Please type a login name (small letters and numbers, e.g. student).", kind=Gtk.MessageType.WARNING)
+            return
+        if E.user_exists(u):
+            self.update_student_state()
+            return
+        pw = ask_password(self, "Student password", "Password for the student account \"%s\":" % u)
+        if pw is None:
+            return
+        subprocess.call(["/usr/sbin/lineos-edu-apply", "--quiet"])   # makes the student group
+        if E.is_lite():
+            rc = subprocess.call(["adduser", "-D", "-g", name, "-s", E.SHELL, u])
+            for g in ("audio", "video", "input", "netdev", "plugdev", E.STUDENT_GROUP):
+                subprocess.call(["addgroup", u, g], stderr=subprocess.DEVNULL)
+        else:
+            rc = subprocess.call(["useradd", "-m", "-c", name, "-s", E.SHELL, "-G", E.STUDENT_GROUP, u])
+        if rc != 0:
+            message(self, "The account could not be created.", kind=Gtk.MessageType.ERROR)
+            return
+        subprocess.run(["chpasswd"], input=("%s:%s\n" % (u, pw)).encode())
+        self.st_user.set_text(u)
+        self.update_student_state()
+        self.status.set_text("Student account \"%s\" created." % u)
+
+    def on_student_password(self, *_):
+        u = self.st_user.get_text().strip()
+        if not E.user_exists(u):
+            message(self, "Create the student account first.")
+            return
+        pw = ask_password(self, "Student password", "New password for \"%s\":" % u)
+        if pw:
+            subprocess.run(["chpasswd"], input=("%s:%s\n" % (u, pw)).encode())
+            self.status.set_text("Password changed.")
+
+    def on_snapshot(self, *_):
+        u = self.st_user.get_text().strip()
+        if not E.user_exists(u):
+            message(self, "Create the student account first.")
+            return
+        home = pwd.getpwnam(u).pw_dir
+        tpl = E.STATE + "/student-template"
+        subprocess.call(["rm", "-rf", tpl])
+        os.makedirs(E.STATE, exist_ok=True)
+        subprocess.call(["cp", "-a", home, tpl])
+        for junk in (".cache", ".local/share/Trash", ".local/share/recently-used.xbel"):
+            subprocess.call(["rm", "-rf", os.path.join(tpl, junk)])
+        message(self, "Saved.", "From now on the student account is reset to this desktop at every start "
+                "(if \"Reset the student account at every start\" is ticked).")
+
+    def on_boot_password(self, *_):
+        if not E.which("grub-mkpasswd-pbkdf2"):
+            message(self, "GRUB is not installed on this computer.")
+            return
+        pw = ask_password(self, "Boot password", "Password for changing the boot options (user name: lineosadmin):")
+        if not pw:
+            return
+        out = subprocess.run(["grub-mkpasswd-pbkdf2"], input=("%s\n%s\n" % (pw, pw)).encode(),
+                             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL).stdout.decode()
+        h = [w for w in out.split() if w.startswith("grub.pbkdf2.")]
+        if not h:
+            message(self, "The password could not be set.", kind=Gtk.MessageType.ERROR)
+            return
+        os.makedirs(E.ETC, exist_ok=True)
+        with open(E.ETC + "/grub.pbkdf2", "w") as f:
+            f.write(h[-1] + "\n")
+        os.chmod(E.ETC + "/grub.pbkdf2", 0o600)
+        self.restrict["boot_password"].set_active(True)
+        self.status.set_text("Boot password set - press \"Save and apply\".")
+
+    def on_create_key(self, *_):
+        if not E.which("veyon-cli"):
+            message(self, "Veyon is not installed.")
+            return
+        subprocess.call(["veyon-cli", "authkeys", "create", VEYON_KEY], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        d = Gtk.FileChooserDialog(title="Save the classroom key", transient_for=self, action=Gtk.FileChooserAction.SAVE)
+        d.add_buttons("Cancel", Gtk.ResponseType.CANCEL, "Save", Gtk.ResponseType.OK)
+        d.set_current_name("lineos-classroom-key.pem")
+        d.set_do_overwrite_confirmation(True)
+        if d.run() == Gtk.ResponseType.OK:
+            path = d.get_filename()
+            rc = subprocess.call(["veyon-cli", "authkeys", "export", VEYON_KEY + "/public", path])
+            d.destroy()
+            if rc == 0:
+                message(self, "Classroom key saved.", "Import this file on every student computer "
+                        "(Education Panel > Classroom > Import the teacher's classroom key).")
+            else:
+                message(self, "The key could not be saved.", kind=Gtk.MessageType.ERROR)
+        else:
+            d.destroy()
+        subprocess.call(["veyon-cli", "config", "set", "Authentication/Method", "1"], stdout=subprocess.DEVNULL)
+
+    def on_import_key(self, *_):
+        if not E.which("veyon-cli"):
+            message(self, "Veyon is not installed.")
+            return
+        d = Gtk.FileChooserDialog(title="The teacher's classroom key", transient_for=self, action=Gtk.FileChooserAction.OPEN)
+        d.add_buttons("Cancel", Gtk.ResponseType.CANCEL, "Import", Gtk.ResponseType.OK)
+        if d.run() == Gtk.ResponseType.OK:
+            path = d.get_filename()
+            d.destroy()
+            subprocess.call(["veyon-cli", "authkeys", "delete", VEYON_KEY + "/public"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            rc = subprocess.call(["veyon-cli", "authkeys", "import", VEYON_KEY + "/public", path])
+            subprocess.call(["veyon-cli", "config", "set", "Authentication/Method", "1"], stdout=subprocess.DEVNULL)
+            if rc == 0:
+                self.policy["classroom"]["teacher_key_imported"] = True
+                self.key_state.set_text("The teacher's key is imported.")
+                message(self, "Key imported.", "The teacher's computer can now see this computer.")
+            else:
+                message(self, "This is not a classroom key.", kind=Gtk.MessageType.ERROR)
+        else:
+            d.destroy()
+
+    def on_scan(self, button):
+        """Look for computers with the Veyon service on the local networks."""
+        button.set_sensitive(False)
+        self.status.set_text("Searching the network for student computers...")
+
+        def scan():
+            found = []
+            nets = []
+            try:
+                out = subprocess.run(["ip", "-4", "-o", "addr", "show", "scope", "global"],
+                                     stdout=subprocess.PIPE, stderr=subprocess.DEVNULL).stdout.decode()
+                for line in out.splitlines():
+                    parts = line.split()
+                    if "inet" in parts:
+                        nets.append(ipaddress.ip_interface(parts[parts.index("inet") + 1]).network)
+            except Exception:
+                pass
+            for net in nets:
+                if net.num_addresses > 1024:
+                    net = ipaddress.ip_network("%s/24" % net.network_address, strict=False)
+                hosts = list(net.hosts())
+
+                def probe(ip):
+                    try:
+                        with socket.create_connection((str(ip), VEYON_PORT), timeout=0.4):
+                            found.append(str(ip))
+                    except OSError:
+                        pass
+                threads = [threading.Thread(target=probe, args=(ip,)) for ip in hosts]
+                for i in range(0, len(threads), 64):
+                    for t in threads[i:i + 64]:
+                        t.start()
+                    for t in threads[i:i + 64]:
+                        t.join()
+            GLib.idle_add(done, sorted(set(found), key=lambda s: tuple(int(x) for x in s.split("."))))
+
+        def done(found):
+            have = self.computers.items()
+            for ip in found:
+                if ip not in have:
+                    self.computers.store.append([ip])
+            self.status.set_text("Found %d student computer(s)." % len(found))
+            button.set_sensitive(True)
+            return False
+        threading.Thread(target=scan, daemon=True).start()
+
+    def sync_veyon_computers(self):
+        """The classroom list of the teacher computer -> Veyon's built-in directory."""
+        if not E.which("veyon-cli") or self.policy["classroom"]["role"] != "teacher":
+            return
+        subprocess.call(["veyon-cli", "networkobjects", "clear"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        subprocess.call(["veyon-cli", "networkobjects", "add", "location", "LineOS Classroom"],
+                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        for i, host in enumerate(self.policy["classroom"]["computers"], 1):
+            subprocess.call(["veyon-cli", "networkobjects", "add", "computer", "PC %02d (%s)" % (i, host), host, "",
+                             "LineOS Classroom"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+    def on_apply(self, *_):
+        self.read_widgets()
+        if self.policy["restrict"]["boot_password"] and not os.path.exists(E.ETC + "/grub.pbkdf2"):
+            message(self, "Set the boot password first (Restrictions > Set the boot password).",
+                    kind=Gtk.MessageType.WARNING)
+            return
+        E.save_policy(self.policy)
+        open(E.ENABLED, "a").close()
+        open(E.ETC + "/configured", "a").close()
+        self.sync_veyon_computers()
+        self.get_window().set_cursor(Gdk.Cursor.new_from_name(self.get_display(), "wait"))
+        while Gtk.events_pending():
+            Gtk.main_iteration()
+        r = subprocess.run(["/usr/sbin/lineos-edu-apply"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        self.get_window().set_cursor(None)
+        self.update_student_state()
+        if r.returncode == 0:
+            self.status.set_markup('<span foreground="%s">Saved and applied. Students get the new rules at their next login.</span>' % GREEN)
+        else:
+            message(self, "Saved, but some rules could not be applied.", r.stdout.decode()[-1500:], Gtk.MessageType.WARNING)
+
+
+def main():
+    if os.geteuid() != 0:
+        # students are not administrators: pkexec asks for an administrator's password
+        os.execvp("pkexec", ["pkexec", "/usr/bin/lineos-edu-panel"] + sys.argv[1:])
+    prov = Gtk.CssProvider()
+    prov.load_from_data(CSS)
+    Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), prov, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+    settings = Gtk.Settings.get_default()
+    if settings:
+        settings.set_property("gtk-application-prefer-dark-theme", True)
+    win = Panel(setup="--setup" in sys.argv)
+    win.connect("destroy", Gtk.main_quit)
+    win.show_all()
+    if "--setup" in sys.argv:
+        message(win, "Welcome to " + E.product(),
+                "1. Student: pick a template and create the student account.\n"
+                "2. Classroom: choose whether this is a teacher or a student computer.\n"
+                "3. Press \"Save and apply\".\n\nYou can open this panel again at any time from the menu "
+                "(LineOS Education Panel); it asks for your administrator password.")
+    Gtk.main()
+
+
+if __name__ == "__main__":
+    main()

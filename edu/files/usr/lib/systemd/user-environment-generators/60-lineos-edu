@@ -1,0 +1,7 @@
+#!/bin/sh
+# LineOS Education Edition: the same as /etc/profile.d/lineos-edu.sh for
+# sessions started by systemd (Plasma, GNOME).
+if [ -e /etc/lineos-edu/lock-settings ] && id -Gn 2>/dev/null | tr ' ' '\n' | grep -qx lineos-student; then
+    echo "XDG_CONFIG_DIRS=/etc/lineos-edu/xdg:${XDG_CONFIG_DIRS:-/etc/xdg}"
+    echo "DCONF_PROFILE=lineos-student"
+fi

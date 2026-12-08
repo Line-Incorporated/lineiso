@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+#
+# LineOS - Copyright (c) Line Inc. All rights reserved. - https://lineinc.ro
+#
+# Opens the terminal of the current desktop:
+#   lineos-terminal                        an empty terminal
+#   lineos-terminal [--hold] -- command…   run a command; --hold waits for Enter
+# Used by LineOS Welcome, the update notifier and the i3 configuration, so
+# they work on Plasma, GNOME, Xfce, Cinnamon, MATE, Budgie, LXQt, LXDE and i3.
+
+hold=0
+while [[ $# -gt 0 ]]; do
+    case $1 in
+        --hold) hold=1; shift ;;
+        --) shift; break ;;
+        *) break ;;
+    esac
+done
+
+# preferred terminal per desktop, then any terminal that is installed
+case "${XDG_CURRENT_DESKTOP,,}" in
+    *kde*)      order=(konsole) ;;
+    *gnome*)    order=(kgx gnome-terminal ptyxis) ;;
+    *xfce*)     order=(xfce4-terminal) ;;
+    *cinnamon*) order=(gnome-terminal xfce4-terminal) ;;
+    *mate*)     order=(mate-terminal) ;;
+    *budgie*)   order=(gnome-terminal tilix) ;;
+    *lxqt*)     order=(qterminal) ;;
+    *lxde*)     order=(lxterminal) ;;
+    *)          order=() ;;
+esac
+order+=(konsole kgx gnome-terminal ptyxis xfce4-terminal mate-terminal qterminal lxterminal alacritty kitty foot xterm)
+
+term=""
+for t in "${order[@]}"; do
+    command -v "$t" >/dev/null 2>&1 && { term=$t; break; }
+done
+if [[ -z $term ]]; then
+    notify-send -a LineOS -i lineos "LineOS" "No terminal program is installed." 2>/dev/null
+    echo "lineos-terminal: no terminal program found" >&2
+    exit 1
+fi
+
+if [[ $# -eq 0 ]]; then
+    exec "$term"
+fi
+
+# the command goes into a small script: every terminal can start a script
+script=$(mktemp "${TMPDIR:-/tmp}/lineos-terminal.XXXXXX") || exit 1
+{
+    echo '#!/usr/bin/env bash'
+    echo "rm -f -- $(printf '%q' "$script")"
+    printf '%q ' "$@"; echo
+    if (( hold )); then
+        echo 'echo; read -rp "Done. Press Enter to close this window..."'
+    fi
+} > "$script"
+chmod 700 "$script"
+
+case $term in
+    konsole)                   exec konsole -e "$script" ;;
+    kgx|gnome-terminal|ptyxis) exec "$term" -- "$script" ;;
+    xfce4-terminal|mate-terminal) exec "$term" -x "$script" ;;
+    *)                         exec "$term" -e "$script" ;;
+esac

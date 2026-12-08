@@ -37,13 +37,8 @@ has_internet() {
 run_in_terminal() {
     # $1 = window title, $2 = shell commands
     local cmd="$2; echo; read -rp 'Done. Press Enter to close this window...'"
-    if command -v konsole >/dev/null; then
-        konsole -p tabtitle="$1" -e bash -c "$cmd"
-    elif command -v xterm >/dev/null; then
-        xterm -T "$1" -e bash -c "$cmd"
-    else
-        die "No terminal emulator found."
-    fi
+    # the terminal of the current desktop (Plasma, GNOME, Xfce, ... i3)
+    lineos-terminal -- bash -c "$cmd" || die "No terminal emulator found."
 }
 
 update_mirrors_and_keyrings() {

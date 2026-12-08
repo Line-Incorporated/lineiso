@@ -1,0 +1,167 @@
+<?xml version="1.0"?>
+<!DOCTYPE wallpapers SYSTEM "gnome-wp-list.dtd">
+<!-- LineOS wallpapers - Line Inc. (https://lineinc.ro) -->
+<wallpapers>
+  <wallpaper deleted="false">
+    <name>LineOS 01</name>
+    <filename>/usr/share/lineos/backgrounds/lineos-wallpaper-01.jpg</filename>
+    <filename-dark>/usr/share/lineos/backgrounds/lineos-wallpaper-01.jpg</filename-dark>
+    <options>zoom</options>
+    <shade_type>solid</shade_type>
+    <pcolor>#121416</pcolor>
+    <scolor>#121416</scolor>
+  </wallpaper>
+  <wallpaper deleted="false">
+    <name>LineOS 02</name>
+    <filename>/usr/share/lineos/backgrounds/lineos-wallpaper-02.jpg</filename>
+    <filename-dark>/usr/share/lineos/backgrounds/lineos-wallpaper-02.jpg</filename-dark>
+    <options>zoom</options>
+    <shade_type>solid</shade_type>
+    <pcolor>#121416</pcolor>
+    <scolor>#121416</scolor>
+  </wallpaper>
+  <wallpaper deleted="false">
+    <name>LineOS 03</name>
+    <filename>/usr/share/lineos/backgrounds/lineos-wallpaper-03.jpg</filename>
+    <filename-dark>/usr/share/lineos/backgrounds/lineos-wallpaper-03.jpg</filename-dark>
+    <options>zoom</options>
+    <shade_type>solid</shade_type>
+    <pcolor>#121416</pcolor>
+    <scolor>#121416</scolor>
+  </wallpaper>
+  <wallpaper deleted="false">
+    <name>LineOS 04</name>
+    <filename>/usr/share/lineos/backgrounds/lineos-wallpaper-04.jpg</filename>
+    <filename-dark>/usr/share/lineos/backgrounds/lineos-wallpaper-04.jpg</filename-dark>
+    <options>zoom</options>
+    <shade_type>solid</shade_type>
+    <pcolor>#121416</pcolor>
+    <scolor>#121416</scolor>
+  </wallpaper>
+  <wallpaper deleted="false">
+    <name>LineOS 05</name>
+    <filename>/usr/share/lineos/backgrounds/lineos-wallpaper-05.jpg</filename>
+    <filename-dark>/usr/share/lineos/backgrounds/lineos-wallpaper-05.jpg</filename-dark>
+    <options>zoom</options>
+    <shade_type>solid</shade_type>
+    <pcolor>#121416</pcolor>
+    <scolor>#121416</scolor>
+  </wallpaper>
+  <wallpaper deleted="false">
+    <name>LineOS 06</name>
+    <filename>/usr/share/lineos/backgrounds/lineos-wallpaper-06.jpg</filename>
+    <filename-dark>/usr/share/lineos/backgrounds/lineos-wallpaper-06.jpg</filename-dark>
+    <options>zoom</options>
+    <shade_type>solid</shade_type>
+    <pcolor>#121416</pcolor>
+    <scolor>#121416</scolor>
+  </wallpaper>
+  <wallpaper deleted="false">
+    <name>LineOS 07</name>
+    <filename>/usr/share/lineos/backgrounds/lineos-wallpaper-07.jpg</filename>
+    <filename-dark>/usr/share/lineos/backgrounds/lineos-wallpaper-07.jpg</filename-dark>
+    <options>zoom</options>
+    <shade_type>solid</shade_type>
+    <pcolor>#121416</pcolor>
+    <scolor>#121416</scolor>
+  </wallpaper>
+  <wallpaper deleted="false">
+    <name>LineOS 08</name>
+    <filename>/usr/share/lineos/backgrounds/lineos-wallpaper-08.jpg</filename>
+    <filename-dark>/usr/share/lineos/backgrounds/lineos-wallpaper-08.jpg</filename-dark>
+    <options>zoom</options>
+    <shade_type>solid</shade_type>
+    <pcolor>#121416</pcolor>
+    <scolor>#121416</scolor>
+  </wallpaper>
+  <wallpaper deleted="false">
+    <name>LineOS 09</name>
+    <filename>/usr/share/lineos/backgrounds/lineos-wallpaper-09.jpg</filename>
+    <filename-dark>/usr/share/lineos/backgrounds/lineos-wallpaper-09.jpg</filename-dark>
+    <options>zoom</options>
+    <shade_type>solid</shade_type>
+    <pcolor>#121416</pcolor>
+    <scolor>#121416</scolor>
+  </wallpaper>
+  <wallpaper deleted="false">
+    <name>LineOS 10</name>
+    <filename>/usr/share/lineos/backgrounds/lineos-wallpaper-10.jpg</filename>
+    <filename-dark>/usr/share/lineos/backgrounds/lineos-wallpaper-10.jpg</filename-dark>
+    <options>zoom</options>
+    <shade_type>solid</shade_type>
+    <pcolor>#121416</pcolor>
+    <scolor>#121416</scolor>
+  </wallpaper>
+  <wallpaper deleted="false">
+    <name>LineOS 11</name>
+    <filename>/usr/share/lineos/backgrounds/lineos-wallpaper-11.jpg</filename>
+    <filename-dark>/usr/share/lineos/backgrounds/lineos-wallpaper-11.jpg</filename-dark>
+    <options>zoom</options>
+    <shade_type>solid</shade_type>
+    <pcolor>#121416</pcolor>
+    <scolor>#121416</scolor>
+  </wallpaper>
+  <wallpaper deleted="false">
+    <name>LineOS 12</name>
+    <filename>/usr/share/lineos/backgrounds/lineos-wallpaper-12.png</filename>
+    <filename-dark>/usr/share/lineos/backgrounds/lineos-wallpaper-12.png</filename-dark>
+    <options>zoom</options>
+    <shade_type>solid</shade_type>
+    <pcolor>#121416</pcolor>
+    <scolor>#121416</scolor>
+  </wallpaper>
+  <wallpaper deleted="false">
+    <name>LineOS Dark</name>
+    <filename>/usr/share/lineos/backgrounds/lineos-wallpaper-13.jpg</filename>
+    <filename-dark>/usr/share/lineos/backgrounds/lineos-wallpaper-13.jpg</filename-dark>
+    <options>zoom</options>
+    <shade_type>solid</shade_type>
+    <pcolor>#121416</pcolor>
+    <scolor>#121416</scolor>
+  </wallpaper>
+  <wallpaper deleted="false">
+    <name>LineOS Lines</name>
+    <filename>/usr/share/lineos/backgrounds/lineos-wallpaper-14.jpg</filename>
+    <filename-dark>/usr/share/lineos/backgrounds/lineos-wallpaper-14.jpg</filename-dark>
+    <options>zoom</options>
+    <shade_type>solid</shade_type>
+    <pcolor>#121416</pcolor>
+    <scolor>#121416</scolor>
+  </wallpaper>
+  <wallpaper deleted="false">
+    <name>LineOS Waves</name>
+    <filename>/usr/share/lineos/backgrounds/lineos-wallpaper-15.jpg</filename>
+    <filename-dark>/usr/share/lineos/backgrounds/lineos-wallpaper-15.jpg</filename-dark>
+    <options>zoom</options>
+    <shade_type>solid</shade_type>
+    <pcolor>#121416</pcolor>
+    <scolor>#121416</scolor>
+  </wallpaper>
+  <wallpaper deleted="false">
+    <name>LineOS Grid</name>
+    <filename>/usr/share/lineos/backgrounds/lineos-wallpaper-16.jpg</filename>
+    <filename-dark>/usr/share/lineos/backgrounds/lineos-wallpaper-16.jpg</filename-dark>
+    <options>zoom</options>
+    <shade_type>solid</shade_type>
+    <pcolor>#121416</pcolor>
+    <scolor>#121416</scolor>
+  </wallpaper>
+  <wallpaper deleted="false">
+    <name>LineOS Rings</name>
+    <filename>/usr/share/lineos/backgrounds/lineos-wallpaper-17.jpg</filename>
+    <filename-dark>/usr/share/lineos/backgrounds/lineos-wallpaper-17.jpg</filename-dark>
+    <options>zoom</options>
+    <shade_type>solid</shade_type>
+    <pcolor>#121416</pcolor>
+    <scolor>#121416</scolor>
+  </wallpaper>
+  <wallpaper deleted="false">
+    <name>LineOS Aurora</name>
+    <filename>/usr/share/lineos/backgrounds/lineos-wallpaper-18.jpg</filename>
+    <filename-dark>/usr/share/lineos/backgrounds/lineos-wallpaper-18.jpg</filename-dark>
+    <options>zoom</options>
+    <shade_type>solid</shade_type>
+    <pcolor>#121416</pcolor>
+    <scolor>#121416</scolor>
+  </wallpaper>
+</wallpapers>

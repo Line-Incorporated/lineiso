@@ -35,11 +35,21 @@ fi
 LINEOS_PKGVER="$(pkgbuilds/lineos-version)"
 export LINEOS_PKGVER
 rm -f airootfs/root/packages/lineos-*.pkg.tar.zst
-for p in lineos-keyring lineos-branding lineos-welcome; do
+for p in lineos-keyring lineos-branding lineos-welcome lineos-edu; do
     ( cd "pkgbuilds/$p" && makepkg -d -f --noconfirm ) \
         && cp "pkgbuilds/$p/$p-$LINEOS_PKGVER-"*.pkg.tar.zst airootfs/root/packages/ \
         || { echo "ERROR: building $p failed" >&2; exit 1; }
 done
+
+# Veyon (classroom, LineOS Education Edition): not in Arch; built from
+# pkgbuilds/veyon unless a prebuilt package is in airootfs/root/packages/.
+# On the ISO so that offline installs of the Education Edition have it; the
+# installer removes it again for the normal edition.
+if [ -z "$(ls airootfs/root/packages/veyon-*.pkg.tar.zst 2>/dev/null)" ]; then
+    ( cd pkgbuilds/veyon && makepkg -s -f --noconfirm --needed ) \
+        && cp pkgbuilds/veyon/veyon-*.pkg.tar.zst airootfs/root/packages/ \
+        || { echo "ERROR: building veyon failed" >&2; exit 1; }
+fi
 
 get_pkg() {
     sudo mkdir -p /tmp/pkg-cache \

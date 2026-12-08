@@ -1,0 +1,15 @@
+/* LineOS rofi theme - Line Inc. (https://lineinc.ro) */
+* {
+    bg: #121416ee; bg2: #1e2124; fg: #f0f2f4; dim: #8a9096; green: #39c653;
+    background-color: transparent; text-color: @fg;
+    font: "DejaVu Sans 11";
+}
+window { background-color: @bg; border: 2px; border-color: @green; border-radius: 8px; width: 560px; padding: 14px; }
+inputbar { children: [prompt, entry]; spacing: 10px; padding: 8px; background-color: @bg2; border-radius: 6px; }
+prompt { text-color: @green; }
+entry { placeholder: "Search apps"; placeholder-color: @dim; }
+listview { lines: 9; spacing: 4px; margin: 10px 0 0 0; }
+element { padding: 6px 8px; spacing: 10px; border-radius: 6px; }
+element selected { background-color: @green; text-color: #ffffff; }
+element-icon { size: 24px; }
+element-text { text-color: inherit; }

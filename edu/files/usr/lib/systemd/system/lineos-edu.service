@@ -1,0 +1,14 @@
+[Unit]
+Description=LineOS Education Edition rules
+Documentation=https://lineinc.ro
+After=local-fs.target
+Before=display-manager.service systemd-user-sessions.service
+ConditionPathExists=/etc/lineos-edu/enabled
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/lineos-edu-apply --boot --quiet
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

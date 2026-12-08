@@ -1,0 +1,11 @@
+{
+  "name": "Secondary school",
+  "description": "The terminal opens with the administrator's password, settings and software installs are locked, the family web filter is on.",
+  "policy": {
+    "student": {"reset_at_start": false},
+    "terminal": {"mode": "ask", "banned": ["su", "pkexec", "ssh", "nc", "nmap"]},
+    "restrict": {"lock_settings": true, "lock_wallpaper": false, "block_usb_storage": false, "block_software": true,
+                 "block_network_settings": true, "disable_consoles": false, "web_filter": true,
+                 "browser_devtools_off": false, "boot_password": false}
+  }
+}

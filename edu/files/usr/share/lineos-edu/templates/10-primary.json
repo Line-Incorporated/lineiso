@@ -1,0 +1,11 @@
+{
+  "name": "Primary school (strict)",
+  "description": "Young pupils: no terminal, settings locked, USB sticks and software installs blocked, family web filter, the account is reset at every start.",
+  "policy": {
+    "student": {"reset_at_start": true, "keep_documents": true},
+    "terminal": {"mode": "off", "admin_commands": []},
+    "restrict": {"lock_settings": true, "lock_wallpaper": true, "block_usb_storage": true, "block_software": true,
+                 "block_network_settings": true, "disable_consoles": true, "web_filter": true,
+                 "browser_devtools_off": true, "boot_password": false}
+  }
+}
