@@ -85,10 +85,11 @@ mkdir -p "$edu"
 for p in lineos-edu veyon; do
     echo "==> building $p (Education Edition)"
     # build dependencies of the package, installed as root (makepkg -d then)
-    (source "$work/pkgbuilds/$p/PKGBUILD"
+    (makedepends=(); depends=()
+     source "$work/pkgbuilds/$p/PKGBUILD"
      deps=("${makedepends[@]}")
-     [[ $p == veyon ]] && deps+=("${depends[@]}")
-     [[ ${#deps[@]} -gt 0 ]] && pacman -S --noconfirm --needed "${deps[@]}" >/dev/null)
+     if [[ $p == veyon ]]; then deps+=("${depends[@]}"); fi
+     if [[ ${#deps[@]} -gt 0 ]]; then pacman -S --noconfirm --needed "${deps[@]}" >/dev/null; fi)
     sudo -u builder env LINEOS_PKGVER="$LINEOS_PKGVER" PKGDEST="$work/out-edu" \
         bash -c "cd '$work/pkgbuilds/$p' && makepkg -d -f --noconfirm"
 done
