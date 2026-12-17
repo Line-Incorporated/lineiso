@@ -225,6 +225,10 @@ sed -i 's/^#LINEOS-BUILD-OFF //' "/etc/pacman.conf"
 echo "---> remove ranked mirrorlist, used for fetching offline packages replacing it with original from package --->"
 mv "/etc/pacman.d/mirrorlist-from-package" "/etc/pacman.d/mirrorlist"
 
+echo "---> caches are fresh: no ldconfig (30 s from a slow USB stick) at every live start --->"
+ldconfig
+touch "/etc/.updated" "/var/.updated"
+
 echo "############################"
 echo "# end chrooted commandlist #"
 echo "############################"

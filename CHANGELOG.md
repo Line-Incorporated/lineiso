@@ -15,6 +15,8 @@
 * Boot menu "Install LineOS": the installer opens at once, full screen, with a step timeline
 * First start after installing: a full-screen assistant (Wi-Fi, Line account). It opens once and never again; LineOS Welcome stays in the app menu
 * Fixed: on fast computers the installed system stayed on the boot logo. The boot animation could wait longer than systemd allows (20 s), so the splash was never closed and the login screen had no graphics card
+* "Safe graphics" shows the desktop on BIOS computers too (it stayed on a black screen)
+* The live system starts up to 30 seconds faster: library caches are made when the ISO is built
 * Installer: every page is light now, the boot loader and user pages too
 * Line Account app: sign in, see your devices, ask for support
 * Crash screen with LINE-XXXX codes, explained in LINEOS-ERROR-CODES.txt
