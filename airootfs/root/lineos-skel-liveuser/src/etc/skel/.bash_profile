@@ -26,6 +26,15 @@ if [[ -z "$WAYLAND_DISPLAY" ]] && [[ "$(tty)" == "/dev/tty1" ]]; then
     # Ensure XWayland compatibility flags are set
     export GDK_BACKEND="wayland,x11"
 
+    # Boot menu entry "Install LineOS" (lineos_setup=1): first the full-screen
+    # LineOS Setup screen; "Try LineOS" there continues to the desktop below
+    if grep -qw "lineos_setup=1" /proc/cmdline && [[ -x /usr/lib/lineos-setup/session-wayland ]] \
+        && [[ ! -e "$XDG_RUNTIME_DIR/lineos-setup.done" ]]; then
+        touch "$XDG_RUNTIME_DIR/lineos-setup.done"
+        echo "==== LineOS Setup screen $(date) ===="
+        /usr/lib/lineos-setup/session-wayland
+    fi
+
   # Execute the Plasma session manager directly within the PAM/systemd session context
     exec startplasma-wayland > /dev/null 2>&1
 fi

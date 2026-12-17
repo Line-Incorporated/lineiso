@@ -1,0 +1,183 @@
+LineOS and LineOS Lite - error codes
+====================================
+
+When LineOS crashes, the computer restarts and, after you log in, a
+full-screen report shows an error code like LINE-2001. This file
+explains every code.
+
+Report a crash: https://lineinc.ro -> Contact, or email contact@lineinc.ro.
+Send the code and the report file (it is in /var/lib/line-crash/reports;
+the crash screen has a 'Save report' button). Reports never leave your
+computer unless you send them.
+
+Commands:
+  line-crash list           all crash reports on this computer
+  line-crash show [FILE]    show the newest (or a given) report
+  line-crash screen         open the crash screen for the newest report
+  line-crash test           make a test report (LINE-0001), no real crash
+  line-crash codes          print this list
+
+Severity: CRASH = the system stopped and restarted (full-screen report);
+WARNING = the system kept running or the cause is unknown (notification).
+
+
+0xxx  Tests and unexpected restarts
+-----------------------------------
+
+LINE-0001  Test crash  [CRASH]
+  What happened:   A test report made with 'line-crash test'. Nothing is wrong.
+  What you can do: Nothing to do.
+
+LINE-0100  Unexpected restart  [WARNING]
+  What happened:   The computer did not shut down normally, but no crash message was saved. Usually the power was cut, the power button was held, or the system froze so hard that nothing could be written.
+  What you can do: If it happens often: check the power cable and battery, update LineOS (lineos-update), and watch the temperature. Report it with the time it happened.
+
+1xxx  Kernel panics
+-------------------
+
+LINE-1000  Kernel panic  [CRASH]
+  What happened:   The kernel stopped the system after a serious error.
+  What you can do: Update LineOS. Report the code with the full report.
+
+LINE-1001  System disk not found at boot  [CRASH]
+  What happened:   LineOS could not find or open the partition it starts from.
+  What you can do: Check that the disk is connected and that the boot entry is right. Boot the LineOS USB and reinstall the boot loader if needed.
+
+LINE-1002  System manager stopped (init)  [CRASH]
+  What happened:   The first program of the system (systemd on LineOS, OpenRC init on LineOS Lite) stopped, so the system cannot keep running.
+  What you can do: Update LineOS. If it happens at every start, boot the LineOS USB and repair the installation.
+
+LINE-1003  Out of memory  [CRASH]
+  What happened:   All memory and swap were used up and nothing could be closed to free it.
+  What you can do: Close heavy programs, add swap (or zram), add RAM.
+
+LINE-1004  Fatal error in an interrupt  [CRASH]
+  What happened:   A driver crashed while handling a hardware interrupt.
+  What you can do: Update LineOS. The full report shows the driver; report the code.
+
+LINE-1005  Fatal kernel error  [CRASH]
+  What happened:   The kernel crashed after an error it could not recover from.
+  What you can do: Update LineOS. Report the code with the full report.
+
+LINE-1006  Tasks blocked (hung tasks)  [CRASH]
+  What happened:   Programs waited too long for the disk or a driver and the system stopped responding.
+  What you can do: Check the disk (LINE-3005). Network shares that disappear can also cause it.
+
+LINE-1007  Processor stuck (soft lockup)  [CRASH]
+  What happened:   A processor core was busy inside the kernel for too long without stopping.
+  What you can do: Update LineOS. Report the code: the full report shows which driver was running.
+
+LINE-1008  Processor stuck (hard lockup)  [CRASH]
+  What happened:   A processor core stopped answering interrupts.
+  What you can do: Update the BIOS/UEFI and LineOS. Often caused by drivers or hardware.
+
+LINE-1009  RCU stall  [CRASH]
+  What happened:   A part of the kernel stopped making progress (RCU stall).
+  What you can do: Update LineOS. Report the code with the full report.
+
+LINE-1010  Kernel stack damaged  [CRASH]
+  What happened:   The kernel found its own memory damaged. Usually a driver bug or bad RAM.
+  What you can do: Run MemTest86+, update LineOS.
+
+LINE-1011  Crash started by hand (SysRq)  [CRASH]
+  What happened:   Someone started a crash on purpose (SysRq-C or 'line-crash panic-test').
+  What you can do: Nothing to do if it was you.
+
+2xxx  Kernel bugs (oops)
+------------------------
+
+LINE-2001  Kernel bug: NULL pointer  [CRASH]
+  What happened:   A part of the kernel or a driver used an empty memory address.
+  What you can do: Update LineOS. Report the code and the full report: it names the driver.
+
+LINE-2002  Kernel bug: bad memory access  [CRASH]
+  What happened:   A part of the kernel or a driver read memory it was not allowed to.
+  What you can do: Update LineOS. If it repeats, run MemTest86+.
+
+LINE-2003  Kernel bug: general protection fault  [CRASH]
+  What happened:   The processor stopped an illegal operation inside the kernel.
+  What you can do: Update LineOS. Report the code with the full report.
+
+LINE-2004  Kernel bug (BUG)  [CRASH]
+  What happened:   The kernel found an internal error (oops).
+  What you can do: Update LineOS. Report the code with the full report.
+
+LINE-2005  Kernel bug: invalid instruction  [CRASH]
+  What happened:   The kernel hit a check that failed (BUG()) or an invalid instruction.
+  What you can do: Update LineOS. Report the code with the full report.
+
+LINE-2006  Kernel bug: divide error  [CRASH]
+  What happened:   A driver divided by zero.
+  What you can do: Update LineOS. Report the code with the full report.
+
+3xxx  Hardware
+--------------
+
+LINE-3001  Processor or memory hardware error (Machine Check)  [CRASH]
+  What happened:   The processor reported a hardware fault (Machine Check Exception). It comes from the CPU, the memory or the motherboard, not from LineOS.
+  What you can do: Run a memory test (MemTest86+ from the boot menu), remove any overclock, check cooling. If it repeats, the RAM or the CPU may be failing.
+
+LINE-3002  Hardware NMI (non-maskable interrupt)  [CRASH]
+  What happened:   The motherboard signalled a serious error that cannot be ignored (NMI).
+  What you can do: Update the BIOS/UEFI, reseat cards and memory, check the power supply.
+
+LINE-3003  Memory errors (EDAC)  [CRASH]
+  What happened:   The memory controller found errors in the RAM.
+  What you can do: Run MemTest86+. Replace the memory module that fails.
+
+LINE-3004  Critical temperature  [CRASH]
+  What happened:   A part of the computer got too hot and the system stopped to protect it.
+  What you can do: Clean the fans and air vents, do not block them, check the thermal paste.
+
+LINE-3005  Disk not responding  [CRASH]
+  What happened:   The disk stopped answering or returned read/write errors.
+  What you can do: Back up your files now. Check the disk health (smartctl -a), the SATA cable or the NVMe slot.
+
+LINE-3006  PCI Express hardware error  [CRASH]
+  What happened:   A device on the PCI Express bus (graphics card, NVMe disk, network card) reported a fatal error.
+  What you can do: Reseat the card, update the BIOS/UEFI. As a workaround, the boot option pcie_aspm=off can help.
+
+4xxx  Graphics drivers
+----------------------
+
+LINE-4001  AMD graphics driver crash  [CRASH]
+  What happened:   The AMD graphics driver (amdgpu) stopped working.
+  What you can do: Update LineOS (new kernel and Mesa). If it repeats, report the code with your graphics card model.
+
+LINE-4002  Intel graphics driver crash  [CRASH]
+  What happened:   The Intel graphics driver (i915 or xe) stopped working.
+  What you can do: Update LineOS. Report the code with your processor model.
+
+LINE-4003  NVIDIA (nouveau) driver crash  [CRASH]
+  What happened:   The open-source NVIDIA driver (nouveau) stopped working.
+  What you can do: Install the NVIDIA driver for your card (LineOS Welcome → Drivers), or update LineOS.
+
+LINE-4004  NVIDIA driver crash  [CRASH]
+  What happened:   The NVIDIA proprietary driver reported a GPU error (Xid) or lost the card.
+  What you can do: Update LineOS and the NVIDIA driver. 'Fallen off the bus' usually means power or overheating of the card.
+
+5xxx  File systems and disks
+----------------------------
+
+LINE-5001  ext4 file system error  [CRASH]
+  What happened:   The ext4 file system found damaged data.
+  What you can do: Boot the LineOS USB, run 'fsck -f' on the partition. Back up your files.
+
+LINE-5002  Btrfs file system error  [CRASH]
+  What happened:   The Btrfs file system found damaged data or ran out of space for its metadata.
+  What you can do: Check free space (btrfs filesystem usage /), run 'btrfs scrub start /'. Back up your files.
+
+LINE-5003  XFS file system error  [CRASH]
+  What happened:   The XFS file system shut down after finding damaged data.
+  What you can do: Boot the LineOS USB and run 'xfs_repair' on the partition.
+
+LINE-5004  Disk switched to read-only  [CRASH]
+  What happened:   The system disk was switched to read-only after an error, so programs could not save.
+  What you can do: Restart. If it repeats, check the disk (LINE-3005) and the file system.
+
+6xxx  Memory
+------------
+
+LINE-6001  Programs closed for lack of memory  [WARNING]
+  What happened:   Memory ran out and the system closed a program to keep running.
+  What you can do: Close heavy programs or browser tabs, add swap (or zram), add RAM.

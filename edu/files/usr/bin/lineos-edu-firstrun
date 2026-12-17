@@ -3,5 +3,12 @@
 [ -e /etc/lineos-edu/enabled ] || exit 0
 [ -e /etc/lineos-edu/configured ] && exit 0
 id -Gn | tr ' ' '\n' | grep -qx wheel || exit 0
+# first start after the installation: after the full-screen assistant
+if command -v lineos-firstrun >/dev/null; then
+    n=0
+    while { lineos-firstrun --pending || pgrep -u "$(id -u)" -f /usr/bin/lineos-firstrun >/dev/null; } && [ $n -lt 1800 ]; do
+        sleep 2; n=$((n + 1))
+    done
+fi
 sleep 4
 exec /usr/bin/lineos-edu-panel --setup

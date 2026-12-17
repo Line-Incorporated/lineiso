@@ -1,0 +1,333 @@
+#!/usr/bin/env python3
+# LineOS Setup - Copyright (c) Line Inc. All rights reserved. - https://lineinc.ro
+#
+# The installer of LineOS and LineOS Lite (lineiso: setup/files, synced to
+# LineOS Lite by sync-setup.sh). Live ISO only.
+#
+#   lineos-setup            boot menu entry "Install LineOS" (lineos_setup=1):
+#                           the installer (Calamares) opens at once, full
+#                           screen. It installs what is on the USB stick, so it
+#                           works on every computer, with or without internet.
+#                           Closing it shows a small menu: Install / Try /
+#                           Wi-Fi / Disk Utility / Terminal.
+#   lineos-setup --install  from the live desktop: the same installer; with
+#                           internet, it first asks "Online or Offline".
+#
+# Wi-Fi and the Line account are set up at the first start of the installed
+# system (lineos-firstrun, package lineos-account).
+
+import fcntl
+import os
+import shutil
+import subprocess
+import sys
+
+sys.path.insert(0, "/usr/lib/line-account")
+from setupui import (LITE, LOGO, PRODUCT, VERSION, Gtk, GLib, SetupWindow,  # noqa: E402
+                     button, hidden, icon, image, label)
+
+LIB = "/usr/lib/lineos-setup"
+LOG = os.path.expanduser("~/lineos-lite-install.log" if LITE else "~/lineos-install.log")
+RUNTIME = os.environ.get("XDG_RUNTIME_DIR") or "/tmp"
+DESKTOP = "--install" in sys.argv[1:]
+
+TEXT = {
+    "en": {
+        "setup": "{p} Setup",
+        "setup_sub": "Install {p} on this computer, or try it first without changing anything.",
+        "install": "Install {p}",
+        "install_d": "Erase a disk or install next to another system, step by step.",
+        "try": "Try {p}",
+        "try_d": "Use {p} from this USB stick. Nothing on the computer changes.",
+        "desk": "Back to the desktop",
+        "desk_d": "Close Setup and keep using {p} from this USB stick.",
+        "wifi": "Connect to the internet",
+        "wifi_d": "For the newest version and your Line account.",
+        "disks": "Disk Utility",
+        "disks_d": "See, erase and partition the disks of this computer.",
+        "term": "Terminal",
+        "term_d": "Command line, for advanced users.",
+        "how": "How do you want to install {p}?",
+        "how_sub": "Both give you the same {p}. You can change everything after installing.",
+        "online": "Online (recommended)",
+        "online_d": "Downloads the newest version of every app, so your computer is up to date from the first start.",
+        "offline": "Offline",
+        "offline_d": "Installs {p} exactly as on this USB stick. The fastest way.",
+        "starting": "Starting the installer…",
+        "running": "The installer is open.",
+        "failed": "The installer could not start. Details are in {log}.",
+        "net_sub": "With internet you can install the newest version of every app, or another desktop.",
+    },
+    "ro": {
+        "setup": "Configurare {p}",
+        "setup_sub": "Instalează {p} pe acest calculator sau încearcă-l întâi, fără să schimbi nimic.",
+        "install": "Instalează {p}",
+        "install_d": "Șterge un disc sau instalează lângă alt sistem, pas cu pas.",
+        "try": "Încearcă {p}",
+        "try_d": "Folosește {p} de pe stick-ul USB. Nimic nu se schimbă pe calculator.",
+        "desk": "Înapoi la desktop",
+        "desk_d": "Închide Configurarea și folosește în continuare {p} de pe stick-ul USB.",
+        "wifi": "Conectează-te la internet",
+        "wifi_d": "Pentru cea mai nouă versiune și contul tău Line.",
+        "disks": "Utilitar de discuri",
+        "disks_d": "Vezi, șterge și partiționează discurile calculatorului.",
+        "term": "Terminal",
+        "term_d": "Linie de comandă, pentru utilizatori avansați.",
+        "how": "Cum vrei să instalezi {p}?",
+        "how_sub": "Ambele îți dau același {p}. Poți schimba totul după instalare.",
+        "online": "Online (recomandat)",
+        "online_d": "Descarcă cea mai nouă versiune a fiecărei aplicații, ca să fie la zi de la prima pornire.",
+        "offline": "Offline",
+        "offline_d": "Instalează {p} exact ca pe acest stick USB. Cel mai rapid.",
+        "starting": "Se pornește programul de instalare…",
+        "running": "Programul de instalare este deschis.",
+        "failed": "Programul de instalare nu a pornit. Detalii în {log}.",
+        "net_sub": "Cu internet poți instala cea mai nouă versiune a fiecărei aplicații sau alt desktop.",
+    },
+}
+
+
+def as_root():
+    """sudo on LineOS, doas on LineOS Lite (the live user needs no password)."""
+    for tool in ("doas", "sudo") if LITE else ("sudo", "doas"):
+        if shutil.which(tool):
+            return [tool, "-n"]
+    return []
+
+
+def gui_env(lang):
+    """What a program started as root needs to open its window in this session."""
+    env = ["env", "LANG=" + lang, "LANGUAGE=", "LC_ALL="]
+    for k in ("DISPLAY", "WAYLAND_DISPLAY", "XAUTHORITY", "XDG_RUNTIME_DIR", "QT_QPA_PLATFORM", "GDK_BACKEND"):
+        if os.environ.get(k):
+            env.append(f"{k}={os.environ[k]}")
+    if os.environ.get("DISPLAY") and not os.environ.get("XAUTHORITY"):
+        env.append("XAUTHORITY=" + os.path.expanduser("~/.Xauthority"))
+    return env
+
+
+class Setup(SetupWindow):
+    def __init__(self):
+        self.mode = "offline"
+        self.proc = None
+        self.asked = False
+        super().__init__(f"{PRODUCT} Setup", TEXT, os.environ.get("LANG") or "en_US.UTF-8")
+        if DESKTOP:
+            self.go("mode")      # goes on by itself without internet (net_changed)
+        else:
+            self.go("running")
+            GLib.timeout_add(300, self.start_installer)
+
+    def pages(self):
+        return (("running", self.page_running()), ("options", self.page_options()),
+                ("network", self.page_network(self.tx("net_sub"), lambda: self.go("options"),
+                                              lambda: self.go("options"))),
+                ("mode", self.page_mode()))
+
+    # ---- menu (after closing the installer) --------------------------------------
+    def option(self, icon_name, title, desc, cb):
+        b = Gtk.Button()
+        b.get_style_context().add_class("ls-option")
+        b.set_relief(Gtk.ReliefStyle.NONE)
+        h = Gtk.Box(spacing=16)
+        h.pack_start(image(icon_name, 40) if icon_name.startswith("/") else icon(icon_name, 40), False, False, 0)
+        v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        v.pack_start(label(title, "ls-opt-title", wrap=False), False, False, 0)
+        v.pack_start(label(desc, "ls-small"), False, False, 0)
+        h.pack_start(v, True, True, 0)
+        h.pack_end(icon("go-next-symbolic", 16), False, False, 0)
+        b.add(h)
+        b.connect("clicked", lambda *_: cb())
+        return b
+
+    def page_options(self):
+        c = self.card(640)
+        head = Gtk.Box(spacing=16)
+        head.pack_start(image(LOGO, 56), False, False, 0)
+        hv = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        hv.pack_start(label(self.tx("setup"), "ls-title", wrap=False), False, False, 0)
+        hv.pack_start(label(f"{PRODUCT} {VERSION}", "ls-small", wrap=False), False, False, 0)
+        head.pack_start(hv, True, True, 0)
+        c.pack_start(head, False, False, 0)
+        c.pack_start(label(self.tx("setup_sub"), "ls-sub"), False, False, 4)
+        c.pack_start(self.option(LOGO, self.tx("install"), self.tx("install_d"),
+                                 self.install_clicked), False, False, 0)
+        if DESKTOP:
+            c.pack_start(self.option("user-desktop", self.tx("desk"), self.tx("desk_d"), Gtk.main_quit),
+                         False, False, 0)
+        else:
+            c.pack_start(self.option("computer", self.tx("try"), self.tx("try_d"), Gtk.main_quit),
+                         False, False, 0)
+        self.wifi_option = hidden(self.option("network-wireless", self.tx("wifi"), self.tx("wifi_d"),
+                                              lambda: self.go("network")))
+        c.pack_start(self.wifi_option, False, False, 0)
+        disks = shutil.which("gparted") or shutil.which("partitionmanager")
+        if disks:
+            c.pack_start(self.option("drive-harddisk", self.tx("disks"), self.tx("disks_d"),
+                                     lambda: self.run_root_app(disks)), False, False, 0)
+        term = shutil.which("konsole") or shutil.which("xfce4-terminal")
+        if term:
+            c.pack_start(self.option("utilities-terminal", self.tx("term"), self.tx("term_d"),
+                                     lambda: subprocess.Popen([term])), False, False, 0)
+        return c
+
+    def install_clicked(self):
+        # with internet: the online install can be chosen; without, start now
+        if self.net:
+            self.set_mode("online")
+            self.go("mode")
+        else:
+            self.mode = "offline"
+            self.start_installer()
+
+    # ---- Online or offline -------------------------------------------------------
+    def choice(self, title, desc, icon_name):
+        b = Gtk.Button()
+        b.set_relief(Gtk.ReliefStyle.NONE)
+        b.get_style_context().add_class("ls-choice")
+        h = Gtk.Box(spacing=16)
+        h.pack_start(icon(icon_name, 36), False, False, 0)
+        v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=3)
+        v.pack_start(label(title, "ls-opt-title", wrap=False), False, False, 0)
+        v.pack_start(label(desc, "ls-small"), False, False, 0)
+        h.pack_start(v, True, True, 0)
+        b.add(h)
+        return b
+
+    def page_mode(self):
+        c = self.card(640)
+        c.pack_start(label(self.tx("how"), "ls-title"), False, False, 0)
+        c.pack_start(label(self.tx("how_sub"), "ls-sub"), False, False, 2)
+        self.ch_online = self.choice(self.tx("online"), self.tx("online_d"), "network-wired")
+        self.ch_offline = self.choice(self.tx("offline"), self.tx("offline_d"), "media-removable")
+        self.ch_online.connect("clicked", lambda *_: self.set_mode("online"))
+        self.ch_offline.connect("clicked", lambda *_: self.set_mode("offline"))
+        c.pack_start(self.ch_online, False, False, 0)
+        c.pack_start(self.ch_offline, False, False, 0)
+        self.start_err = label("", "ls-err")
+        c.pack_start(self.start_err, False, False, 0)
+        btns = Gtk.Box(spacing=10)
+        btns.pack_start(button(self.tx("back"), "ls-plain",
+                               lambda: self.go("options")), False, False, 0)
+        self.go_btn = button(self.tx("continue"), "ls-primary", self.start_installer)
+        btns.pack_end(self.go_btn, False, False, 0)
+        c.pack_start(btns, False, False, 8)
+        self.set_mode(self.mode)
+        return c
+
+    def set_mode(self, mode):
+        self.mode = mode
+        for w, m in ((self.ch_online, "online"), (self.ch_offline, "offline")):
+            ctx = w.get_style_context()
+            (ctx.add_class if mode == m else ctx.remove_class)("ls-on")
+
+    # ---- The installer ---------------------------------------------------------------
+    def page_running(self):
+        c = self.card(460)
+        c.pack_start(image(LOGO, 64), False, False, 0)
+        self.spinner = Gtk.Spinner()
+        self.spinner.set_size_request(32, 32)
+        c.pack_start(self.spinner, False, False, 6)
+        self.run_label = label(self.tx("starting"), "ls-sub", xalign=0.5)
+        c.pack_start(self.run_label, False, False, 0)
+        self.run_err = label("", "ls-err", xalign=0.5)
+        c.pack_start(self.run_err, False, False, 0)
+        self.run_back = hidden(button(self.tx("back"), "ls-plain", lambda: self.go("options")))
+        self.run_back.set_halign(Gtk.Align.CENTER)
+        c.pack_start(self.run_back, False, False, 0)
+        return c
+
+    def start_installer(self):
+        if self.mode == "online" and not self.net:
+            self.mode = "offline"
+        self.run_err.set_text("")
+        self.run_back.set_visible(False)
+        self.run_label.set_text(self.tx("starting"))
+        self.spinner.start()
+        self.go("running")
+        root = as_root()
+        try:
+            log = open(LOG, "w")
+        except OSError:
+            log = subprocess.DEVNULL
+        prep = subprocess.run(root + [f"{LIB}/prepare-installer", self.mode, "fullscreen"],
+                              stdout=log, stderr=subprocess.STDOUT)
+        if prep.returncode != 0:
+            self.installer_failed()
+            return False
+        hook = os.path.expanduser("~/user-commands-before.bash")
+        if not LITE and os.access(hook, os.R_OK):
+            subprocess.run(root + ["bash", hook, self.mode], stdout=log, stderr=subprocess.STDOUT)
+        env = gui_env(self.lang)
+        if LITE:
+            env = [e for e in env if not e.startswith("XDG_RUNTIME_DIR=")] + ["XDG_RUNTIME_DIR=/tmp/calamares-runtime"]
+        if os.path.exists("/run/lineos-setup/config/kdeglobals"):
+            env.append("XDG_CONFIG_HOME=/run/lineos-setup/config")   # light colours
+        try:
+            self.proc = subprocess.Popen(root + env + ["calamares", "-D6"], stdout=log, stderr=subprocess.STDOUT)
+        except OSError:
+            self.installer_failed()
+            return False
+        GLib.timeout_add(1500, self.watch_installer)
+        return False
+
+    def watch_installer(self):
+        if self.proc.poll() is None:
+            self.spinner.stop()
+            self.run_label.set_text(self.tx("running"))
+            return True
+        # closed (cancelled, or installed and not restarted yet): back to the menu
+        code = self.proc.returncode
+        self.proc = None
+        self.spinner.stop()
+        if code not in (0, None):
+            self.installer_failed()
+        else:
+            self.go("options")
+        return False
+
+    def installer_failed(self):
+        self.spinner.stop()
+        self.run_label.set_text("")
+        self.run_err.set_text(self.tx("failed", log=LOG))
+        self.run_back.set_visible(True)
+        self.go("running")
+
+    # ---- network state ------------------------------------------------------------------
+    def net_changed(self):
+        super().net_changed()
+        on = bool(self.net)
+        self.wifi_option.set_visible(not on)
+        # without internet the online install is not offered at all
+        self.ch_online.set_visible(on)
+        if DESKTOP and not self.asked:       # the suggested choice, once
+            self.asked = True
+            self.set_mode("online" if on else "offline")
+            if not on and self.page() == "mode":
+                self.start_installer()
+        elif not on and self.mode == "online":
+            self.set_mode("offline")
+
+    # ---- other actions ----------------------------------------------------------------------
+    def run_root_app(self, prog):
+        subprocess.Popen(as_root() + gui_env(self.lang) + [prog],
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def main():
+    # one LineOS Setup at a time (a second click on "Install" does nothing)
+    lock = open(os.path.join(RUNTIME, "lineos-setup.lock"), "w")
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        return
+    live = os.path.isdir("/run/archiso") or (LITE and os.path.exists("/etc/lineos-lite-live"))
+    if not live and not os.environ.get("LINEOS_SETUP_TEST"):
+        print("lineos-setup: only on the LineOS live ISO", file=sys.stderr)
+        return
+    Setup()
+    Gtk.main()
+
+
+if __name__ == "__main__":
+    main()

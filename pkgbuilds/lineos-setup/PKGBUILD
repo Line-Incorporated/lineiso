@@ -1,0 +1,25 @@
+# LineOS - Copyright (c) Line Inc. All rights reserved. - https://lineinc.ro
+#
+# LineOS Setup: the boot menu entry "Install LineOS" opens the installer full
+# screen, in the LineOS Setup look (step timeline). Its last step makes the
+# assistant of the first start (lineos-firstrun, package lineos-account) open
+# once in the new system. Live ISO only. The same files as LineOS Lite (setup/files).
+
+pkgname=lineos-setup
+pkgver=${LINEOS_PKGVER:-1.0}
+pkgrel=1
+pkgdesc="LineOS Setup: installer start screen and installer look of the LineOS live ISO"
+arch=('any')
+url="https://lineinc.ro"
+license=('LicenseRef-LineInc')
+depends=('python' 'python-gobject' 'gtk3' 'librsvg' 'kwin' 'networkmanager' 'sudo' 'lineos-account')
+optdepends=('gparted: Disk Utility' 'konsole: Terminal')
+
+package() {
+    cd "$startdir/../../setup/files"
+    find . -type f ! -name '*.pyc' | while read -r f; do
+        mode=644
+        [[ -x $f ]] && mode=755
+        install -Dm$mode "$f" "$pkgdir/${f#./}"
+    done
+}

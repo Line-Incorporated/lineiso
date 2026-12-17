@@ -79,7 +79,7 @@ Presentation
     }
     LineSlide {
         image: "file:///usr/share/lineos/backgrounds/lineos-wallpaper-09.jpg"
-        heading: "12 official wallpapers"
+        heading: "Official LineOS wallpapers"
         body: "Right-click the desktop, choose Desktop and Wallpaper, and pick one from LineOS."
     }
     LineSlide {

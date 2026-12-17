@@ -1,0 +1,194 @@
+#!/usr/bin/env python3
+# LineOS crash reports - Copyright (c) Line Inc. All rights reserved.
+# https://lineinc.ro
+#
+#   line-crash watch        (root, started at boot by the line-crash service)
+#                           collects a report for the last boot if it crashed,
+#                           then keeps the kernel's warnings and errors on disk
+#   line-crash stop         (root, clean shutdown) removes the crash marker
+#   line-crash list | show [FILE] | screen | codes
+#   line-crash test         (root) a test report, LINE-0001 - no real crash
+#   line-crash panic-test   (root) a REAL kernel crash, to test the whole chain
+import os
+import subprocess
+import sys
+import time
+
+sys.path.insert(0, "/usr/lib/line-crash")
+import linecrash as L  # noqa: E402
+
+WINDOW_USEC = 15 * 60 * 1_000_000   # only the last 15 minutes before the end of the log
+KEEP_LEVEL = 4                      # warning and worse (0 emerg .. 4 warning)
+MAX_LOG = 2 * 1024 * 1024
+
+
+def need_root():
+    if os.geteuid() != 0:
+        sys.exit("line-crash: run this as root (sudo / doas)")
+
+
+def parse_kmsg_log(path):
+    """[(usec, message)] from a saved /dev/kmsg log."""
+    out = []
+    try:
+        with open(path, errors="replace") as f:
+            for line in f:
+                head, _, msg = line.partition(";")
+                fields = head.split(",")
+                if len(fields) >= 3 and fields[2].isdigit():
+                    out.append((int(fields[2]), msg.rstrip("\n")))
+    except OSError:
+        pass
+    return out
+
+
+def boot_id():
+    try:
+        with open("/proc/sys/kernel/random/boot_id") as f:
+            return f.read().strip()
+    except OSError:
+        return ""
+
+
+def collect():
+    """At boot: was the last boot a crash? Write a report if so."""
+    os.makedirs(L.STATE, mode=0o755, exist_ok=True)
+    marker = None
+    try:
+        with open(L.RUNNING) as f:
+            marker = f.read().strip()
+    except OSError:
+        pass
+    if marker == boot_id():
+        return None   # the watcher restarted in this same boot: nothing to collect
+    unclean = marker is not None
+    pstore_text, pstore_files = L.read_pstore()
+    entries = parse_kmsg_log(L.KMSG_LOG)
+    if os.path.exists(L.KMSG_LOG):
+        os.replace(L.KMSG_LOG, L.KMSG_PREV)
+    if not unclean and not pstore_text:
+        return None
+    recent = ""
+    if entries:
+        end = entries[-1][0]
+        recent = "\n".join(m for t, m in entries if t >= end - WINDOW_USEC)
+    # pstore holds the final panic text: it decides first
+    found = (L.classify(pstore_text, unclean=False) if pstore_text else None) or \
+            L.classify(recent, unclean=True)
+    for p in pstore_files:   # the firmware has little room: free it
+        try:
+            os.remove(p)
+        except OSError:
+            pass
+    if not found:
+        return None
+    code, line = found
+    when = os.path.getmtime(L.KMSG_PREV) if os.path.exists(L.KMSG_PREV) else time.time()
+    path = L.write_report(code, line, (pstore_text + "\n" + recent).strip(), when)
+    print(f"line-crash: {code['code']} {code['title']} -> {path}.txt")
+    return path
+
+
+def watch():
+    need_root()
+    try:
+        collect()
+    except Exception as e:  # a broken report must never stop the watcher
+        print(f"line-crash: collect failed: {e}", file=sys.stderr)
+    # the kernel's own panic screen: plain text, without a link to another distribution
+    try:
+        with open("/sys/module/drm/parameters/panic_screen", "w") as f:
+            f.write("user")
+    except OSError:
+        pass
+    with open(L.RUNNING, "w") as f:
+        f.write(boot_id())
+    fd = os.open("/dev/kmsg", os.O_RDONLY)
+    log = open(L.KMSG_LOG, "a", buffering=1)
+    while True:
+        try:
+            record = os.read(fd, 8192).decode("utf-8", "replace")
+        except BrokenPipeError:   # messages were overwritten before we read them
+            continue
+        except InterruptedError:
+            continue
+        prio = int(record.split(",", 1)[0] or 6) & 7
+        if prio > KEEP_LEVEL:
+            continue
+        log.write(record if record.endswith("\n") else record + "\n")
+        if prio <= 3:                 # error and worse: make sure it is on disk
+            log.flush()
+            os.fsync(log.fileno())
+        if log.tell() > MAX_LOG:      # keep the newest half
+            log.close()
+            with open(L.KMSG_LOG, "rb") as f:
+                f.seek(-MAX_LOG // 2, os.SEEK_END)
+                tail = f.read()
+            with open(L.KMSG_LOG, "wb") as f:
+                f.write(tail[tail.find(b"\n") + 1:])
+            log = open(L.KMSG_LOG, "a", buffering=1)
+
+
+def stop():
+    need_root()
+    try:
+        os.remove(L.RUNNING)
+    except FileNotFoundError:
+        pass
+
+
+def latest(arg=None):
+    if arg:
+        base = arg[:-4] if arg.endswith((".txt", ".json")) else arg
+        base = base[:-1] if base.endswith(".") else base
+        return base
+    r = L.reports()
+    if not r:
+        sys.exit("line-crash: no crash reports on this computer")
+    return r[0][0]
+
+
+def main(argv):
+    cmd = argv[1] if len(argv) > 1 else "list"
+    if cmd == "watch":
+        watch()
+    elif cmd == "collect":
+        need_root()
+        collect()
+    elif cmd == "stop":
+        stop()
+    elif cmd == "list":
+        r = L.reports()
+        if not r:
+            print("No crash reports. LineOS has not crashed on this computer.")
+        for path, rep in r:
+            print(f"{rep['time']}  {rep['code']}  {rep['title']}\n    {path}.txt")
+    elif cmd == "show":
+        with open(latest(argv[2] if len(argv) > 2 else None) + ".txt") as f:
+            print(f.read())
+    elif cmd == "screen":
+        os.execv("/usr/bin/line-crash-screen", ["line-crash-screen", "--show", latest(argv[2] if len(argv) > 2 else None)])
+    elif cmd == "codes":
+        sys.stdout.write(L.codes_txt())
+    elif cmd == "test":
+        need_root()
+        code, line = L.classify("LINE-CRASH-TEST: made with 'line-crash test'")
+        path = L.write_report(code, line, "LINE-CRASH-TEST: this is a test, nothing crashed.")
+        print(f"Test report: {path}.txt\nIt shows at the next login, or now with: line-crash screen")
+    elif cmd == "panic-test":
+        need_root()
+        if input("This REALLY crashes the computer now (unsaved work is lost). Type CRASH: ") != "CRASH":
+            sys.exit("Cancelled.")
+        subprocess.run(["sync"])
+        with open("/proc/sys/kernel/sysrq", "w") as f:
+            f.write("1")
+        with open("/proc/sysrq-trigger", "w") as f:
+            f.write("c")
+    else:
+        print(__doc__ or "", "usage: line-crash list|show [FILE]|screen [FILE]|codes|test|panic-test", sep="")
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

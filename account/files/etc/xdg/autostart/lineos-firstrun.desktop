@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=LineOS first start
+Comment=The assistant after installing LineOS (Wi-Fi, Line account); runs once
+Exec=/usr/bin/lineos-firstrun --autostart
+Icon=line-account
+NoDisplay=true
+X-KDE-autostart-phase=1

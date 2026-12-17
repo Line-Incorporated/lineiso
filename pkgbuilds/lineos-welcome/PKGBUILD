@@ -10,7 +10,7 @@ pkgdesc="LineOS Welcome app, the lineos-update command and the update notifier"
 arch=('any')
 url="https://lineinc.ro"
 license=('LicenseRef-LineInc')
-depends=('bash' 'yad' 'curl' 'python' 'sudo' 'libnotify' 'pacman-contrib' 'lineos-branding')
+depends=('bash' 'yad' 'curl' 'python' 'sudo' 'libnotify' 'pacman-contrib' 'lineos-branding' 'lineos-crash' 'lineos-account')
 optdepends=('konsole: terminal for updates (any desktop terminal works, see lineos-terminal)'
             'reflector: rank the fastest mirrors'
             'yay: also update AUR packages')

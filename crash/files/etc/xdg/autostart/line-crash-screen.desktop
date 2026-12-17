@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=LineOS crash report
+Comment=Shows the error code after LineOS crashed
+Exec=/usr/bin/line-crash-screen
+Icon=dialog-warning
+NoDisplay=true
+X-GNOME-Autostart-Delay=3

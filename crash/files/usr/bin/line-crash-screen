@@ -1,0 +1,202 @@
+#!/usr/bin/env python3
+# LineOS crash screen - Copyright (c) Line Inc. All rights reserved.
+# https://lineinc.ro
+#
+# Started at login (/etc/xdg/autostart/line-crash-screen.desktop): shows the
+# newest crash report this user has not seen yet, full screen. Reports of
+# severity "warning" (unexpected restart, memory) only give a notification.
+#   line-crash-screen              newest unseen report (at login)
+#   line-crash-screen --show PATH  a given report (PATH without .txt/.json)
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+
+sys.path.insert(0, "/usr/lib/line-crash")
+import linecrash as L  # noqa: E402
+
+SEEN = os.path.join(os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state"),
+                    "line-crash", "seen")
+
+
+def seen():
+    try:
+        with open(SEEN) as f:
+            return set(f.read().split())
+    except OSError:
+        return set()
+
+
+def mark_seen(path):
+    os.makedirs(os.path.dirname(SEEN), exist_ok=True)
+    with open(SEEN, "a") as f:
+        f.write(os.path.basename(path) + "\n")
+
+
+def notify(report):
+    subprocess.run(["notify-send", "-a", "LineOS", "-i", "dialog-warning",
+                    f"{report['code']}: {report['title']}",
+                    f"{report['explain']}\nDetails: line-crash show"], check=False)
+
+
+CSS = b"""
+window.line-crash { background-color: #000000; }
+.line-crash label { color: #f0faf2; }
+.line-crash .headline { font-size: 34pt; font-weight: 800; }
+.line-crash .lead { font-size: 15pt; color: #d7e6da; }
+.line-crash .code { font-size: 30pt; font-weight: 800; color: #4cc94c; font-family: monospace; }
+.line-crash .title { font-size: 17pt; font-weight: 700; }
+.line-crash .body { font-size: 12.5pt; color: #c3d3c6; }
+.line-crash .small { font-size: 10.5pt; color: #8fa394; }
+.line-crash button { background: #141a15; color: #f0faf2; border: 1px solid #2c3a2f;
+                     border-radius: 10px; padding: 10px 18px; font-size: 12pt; box-shadow: none; }
+.line-crash button:hover { border-color: #4cc94c; }
+.line-crash button.primary { background: #4cc94c; color: #062a0c; border-color: #4cc94c; font-weight: 700; }
+.line-crash button:focus { outline: 3px solid #8ff0a0; outline-offset: 2px; }
+.line-crash .square { background-color: #4cc94c; border-radius: 4px; }
+.line-crash .dash { background-color: #000000; }
+"""
+
+
+def show_gtk(path, report):
+    import gi
+    gi.require_version("Gtk", "3.0")
+    gi.require_version("Gdk", "3.0")
+    from gi.repository import Gdk, Gtk
+
+    provider = Gtk.CssProvider()
+    provider.load_from_data(CSS)
+    Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), provider,
+                                             Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+    win = Gtk.Window(title="LineOS crash report")
+    win.get_style_context().add_class("line-crash")
+    win.set_decorated(False)
+    display = Gdk.Display.get_default()
+    monitor = display.get_primary_monitor() or display.get_monitor(0)
+    if monitor:
+        geo = monitor.get_geometry()
+        win.set_default_size(geo.width, geo.height)
+    win.fullscreen()
+    win.set_keep_above(True)
+
+    def label(text, cls, wrap=True, selectable=False):
+        lb = Gtk.Label(label=text, xalign=0)
+        lb.set_line_wrap(wrap)
+        lb.set_max_width_chars(80)
+        lb.set_selectable(selectable)
+        lb.get_style_context().add_class(cls)
+        return lb
+
+    outer = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL)
+    win.add(outer)
+    text = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14)
+    text.set_margin_start(120)
+    text.set_margin_top(110)
+    text.set_margin_end(40)
+    outer.pack_start(text, True, True, 0)
+
+    text.pack_start(label("Seems like your system crashed.", "headline"), False, False, 0)
+    text.pack_start(label(f"Please report this error code to lineinc.ro → Contact or email us at {L.CONTACT_EMAIL}",
+                          "lead"), False, False, 0)
+    text.pack_start(label(report["code"], "code", wrap=False), False, False, 12)
+    text.pack_start(label(report["title"], "title"), False, False, 0)
+    text.pack_start(label(report["explain"], "body"), False, False, 0)
+    text.pack_start(label("What you can do: " + report["fix"], "body"), False, False, 0)
+    if report.get("line"):
+        text.pack_start(label("Kernel message: " + report["line"], "small"), False, False, 0)
+    text.pack_start(label(f"It happened on {report['time']}. LineOS restarted and your files are safe. "
+                          "All error codes: line-crash codes, or /usr/share/doc/line-crash/LINEOS-ERROR-CODES.txt",
+                          "small"), False, False, 0)
+
+    buttons = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+    buttons.set_margin_top(24)
+    text.pack_start(buttons, False, False, 0)
+
+    status = label("", "small")
+    text.pack_start(status, False, False, 0)
+
+    def save(_):
+        dest_dir = subprocess.run(["xdg-user-dir", "DOCUMENTS"], capture_output=True, text=True).stdout.strip() \
+            if shutil.which("xdg-user-dir") else ""
+        dest_dir = dest_dir if dest_dir and os.path.isdir(dest_dir) else os.path.expanduser("~")
+        dest = os.path.join(dest_dir, f"LineOS-crash-{report['code']}-{os.path.basename(path)[:15]}.txt")
+        shutil.copyfile(path + ".txt", dest)
+        status.set_text(f"Saved: {dest}  — attach it to your email to {L.CONTACT_EMAIL}")
+
+    def copy(_):
+        cb = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)
+        cb.set_text(f"{report['code']} - {report['title']} ({report['time']})", -1)
+        cb.store()
+        status.set_text(f"Copied {report['code']}")
+
+    def contact(_):
+        # Line Account (lineos-account) sends the report as a support ticket, with
+        # this code chosen; without it, the contact page opens in the browser.
+        if shutil.which("line-account"):
+            subprocess.Popen(["line-account", "--report", report["code"]])
+            Gtk.main_quit()
+        else:
+            subprocess.Popen(["xdg-open", L.CONTACT_URL])
+
+    def close(*_):
+        Gtk.main_quit()
+
+    for text_, cb, primary in (("Save report", save, True), ("Copy code", copy, False),
+                               ("Send to Line Inc." if shutil.which("line-account") else "Contact Line Inc.", contact, False), ("Close", close, False)):
+        b = Gtk.Button(label=text_)
+        if primary:
+            b.get_style_context().add_class("primary")
+        b.connect("clicked", cb)
+        buttons.pack_start(b, False, False, 0)
+
+    # the Line square, bottom right, like the LineOS boot animation
+    corner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+    corner.set_valign(Gtk.Align.END)
+    corner.set_margin_end(110)
+    corner.set_margin_bottom(110)
+    square = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+    square.set_size_request(200, 200)
+    square.get_style_context().add_class("square")
+    dash = Gtk.Box()
+    dash.set_size_request(50, 7)
+    dash.get_style_context().add_class("dash")
+    dash.set_halign(Gtk.Align.CENTER)
+    dash.set_valign(Gtk.Align.END)
+    dash.set_margin_bottom(64)
+    square.pack_end(dash, False, False, 0)
+    corner.pack_end(square, False, False, 0)
+    outer.pack_end(corner, False, False, 0)
+
+    win.connect("key-press-event", lambda w, e: close() if e.keyval == Gdk.KEY_Escape else None)
+    win.connect("destroy", close)
+    win.show_all()
+    Gtk.main()
+
+
+def main(argv):
+    if len(argv) > 2 and argv[1] == "--show":
+        path = argv[2]
+        with open(path + ".json") as f:
+            report = json.load(f)
+        show_gtk(path, report)
+        return 0
+    done = seen()
+    for path, report in L.reports():
+        name = os.path.basename(path)
+        if name in done:
+            continue
+        if time.time() - os.path.getmtime(path + ".json") > 7 * 86400:
+            continue   # old crashes are in 'line-crash list', not on screen
+        mark_seen(path)
+        if report.get("severity") == "crash":
+            show_gtk(path, report)
+            return 0
+        notify(report)
+        return 0
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

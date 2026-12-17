@@ -1,0 +1,23 @@
+# LineOS - Copyright (c) Line Inc. All rights reserved. - https://lineinc.ro
+#
+# Line Account: sign in to the Line account from LineOS itself (no browser),
+# see and sign out every device on the account, and report problems to Line Inc.
+# with the LINE-XXXX crash code. The same files as LineOS Lite (account/files).
+
+pkgname=lineos-account
+pkgver=${LINEOS_PKGVER:-1.0}
+pkgrel=1
+pkgdesc="Line Account for LineOS: sign in, devices, support"
+arch=('any')
+url="https://lineinc.ro"
+license=('LicenseRef-LineInc')
+depends=('python' 'python-gobject' 'python-cairo' 'gtk3' 'librsvg' 'xdg-utils' 'hicolor-icon-theme')
+
+package() {
+    cd "$startdir/../../account/files"
+    find . -type f ! -name '*.pyc' | while read -r f; do
+        mode=644
+        [[ -x $f ]] && mode=755
+        install -Dm$mode "$f" "$pkgdir/${f#./}"
+    done
+}

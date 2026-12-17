@@ -1,0 +1,94 @@
+/* LineOS Setup installer look - Copyright (c) Line Inc. All rights reserved.
+   https://lineinc.ro - for LineOS and LineOS Lite (light pages, LineOS green).
+   The sidebar and the button bar are QML (calamares-sidebar.qml,
+   calamares-navigation.qml); this styles the pages between them. */
+
+#mainApp, #viewManager, #viewManagerStack {
+    background-color: #f7f9f8;
+    color: #1d2420;
+    font-size: 11pt;
+}
+#mainApp QWidget { color: #1d2420; }
+#mainApp QLabel { background: transparent; color: #1d2420; }
+#mainApp QScrollArea, #mainApp QScrollArea > QWidget, #mainApp QScrollArea > QWidget > QWidget {
+    background-color: #f7f9f8; border: none;
+}
+#mainApp QGroupBox {
+    background-color: #ffffff; border: 1px solid #dfe5e1; border-radius: 12px;
+    margin-top: 18px; padding: 14px 12px 10px 12px;
+}
+#mainApp QGroupBox::title { subcontrol-origin: margin; left: 14px; padding: 0 4px; color: #4f5b54; }
+
+/* text fields and drop-down lists */
+#mainApp QLineEdit, #mainApp QSpinBox, #mainApp QComboBox, #mainApp QPlainTextEdit, #mainApp QTextEdit {
+    background-color: #ffffff; color: #1d2420;
+    border: 1px solid #cfd8d2; border-radius: 8px; padding: 6px 10px;
+    selection-background-color: #39c653; selection-color: #08150c;
+}
+#mainApp QLineEdit:focus, #mainApp QComboBox:focus, #mainApp QSpinBox:focus,
+#mainApp QPlainTextEdit:focus, #mainApp QTextEdit:focus { border: 2px solid #39c653; }
+#mainApp QComboBox::drop-down { border: none; width: 26px; }
+#mainApp QComboBox QAbstractItemView {
+    background-color: #ffffff; color: #1d2420; border: 1px solid #cfd8d2;
+    selection-background-color: #39c653; selection-color: #08150c; outline: 0;
+}
+
+/* lists, trees and tables (languages, keyboard layouts, partitions, apps) */
+#mainApp QListView, #mainApp QTreeView, #mainApp QTableView {
+    background-color: #ffffff; alternate-background-color: #f5f8f6; color: #1d2420;
+    border: 1px solid #dfe5e1; border-radius: 10px; outline: 0;
+}
+#mainApp QListView::item, #mainApp QTreeView::item { padding: 5px 6px; border-radius: 6px; }
+#mainApp QListView::item:hover, #mainApp QTreeView::item:hover { background-color: #eaf6ec; }
+#mainApp QListView::item:selected, #mainApp QTreeView::item:selected,
+#mainApp QTableView::item:selected { background-color: #39c653; color: #08150c; }
+#mainApp QHeaderView::section {
+    background-color: #f0f3f1; color: #4f5b54; border: none;
+    border-bottom: 1px solid #dfe5e1; padding: 6px 8px;
+}
+
+/* buttons on the pages (the navigation buttons are QML) */
+#mainApp QPushButton, #mainApp QToolButton, QMessageBox QPushButton, QDialog QPushButton {
+    background-color: #ffffff; color: #1d2420;
+    border: 1px solid #cfd8d2; border-radius: 9px; padding: 7px 18px; min-height: 20px;
+}
+#mainApp QPushButton:hover, #mainApp QToolButton:hover,
+QMessageBox QPushButton:hover, QDialog QPushButton:hover { background-color: #eef4f0; border-color: #39c653; }
+#mainApp QPushButton:pressed, #mainApp QToolButton:pressed { background-color: #e0ece3; }
+#mainApp QPushButton:disabled, #mainApp QToolButton:disabled { color: #9aa59e; background-color: #f1f3f2; }
+#mainApp QPushButton:default, QMessageBox QPushButton:default, QDialog QPushButton:default {
+    background-color: #39c653; color: #08150c; border: none; font-weight: 600;
+}
+#mainApp QPushButton:default:hover, QMessageBox QPushButton:default:hover { background-color: #45d260; }
+#mainApp QToolButton:checked { background-color: #e3f5e6; border: 2px solid #39c653; }
+
+/* choices (erase disk, install alongside, encryption, options) */
+#mainApp QRadioButton, #mainApp QCheckBox { spacing: 10px; padding: 3px 0; background: transparent; }
+#mainApp QRadioButton::indicator { width: 18px; height: 18px; border-radius: 10px;
+    border: 2px solid #9fb0a6; background-color: #ffffff; }
+#mainApp QRadioButton::indicator:checked { border: 6px solid #39c653; background-color: #ffffff; }
+#mainApp QCheckBox::indicator { width: 18px; height: 18px; border-radius: 5px;
+    border: 2px solid #9fb0a6; background-color: #ffffff; }
+#mainApp QCheckBox::indicator:checked { border: 2px solid #39c653; background-color: #39c653; }
+
+/* progress while installing */
+#mainApp QProgressBar {
+    background-color: #e3e9e5; border: none; border-radius: 6px; height: 12px;
+    text-align: center; color: #1d2420;
+}
+#mainApp QProgressBar::chunk { background-color: #39c653; border-radius: 6px; }
+
+/* scroll bars: thin, rounded */
+QScrollBar:vertical { background: transparent; width: 10px; margin: 2px; }
+QScrollBar::handle:vertical { background: #c4cec8; border-radius: 4px; min-height: 30px; }
+QScrollBar::handle:vertical:hover { background: #9fb0a6; }
+QScrollBar:horizontal { background: transparent; height: 10px; margin: 2px; }
+QScrollBar::handle:horizontal { background: #c4cec8; border-radius: 4px; min-width: 30px; }
+QScrollBar::add-line, QScrollBar::sub-line { width: 0; height: 0; }
+QScrollBar::add-page, QScrollBar::sub-page { background: transparent; }
+
+/* questions ("Continue with installation?", "Cancel installation?") */
+QMessageBox, QDialog { background-color: #ffffff; }
+QMessageBox QLabel, QDialog QLabel { color: #1d2420; font-size: 11pt; }
+
+QToolTip { background-color: #1d2420; color: #ffffff; border: none; padding: 6px 8px; border-radius: 6px; }

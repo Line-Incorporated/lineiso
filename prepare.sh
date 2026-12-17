@@ -35,7 +35,7 @@ fi
 LINEOS_PKGVER="$(pkgbuilds/lineos-version)"
 export LINEOS_PKGVER
 rm -f airootfs/root/packages/lineos-*.pkg.tar.zst
-for p in lineos-keyring lineos-branding lineos-welcome lineos-edu; do
+for p in lineos-keyring lineos-branding lineos-crash lineos-account lineos-welcome lineos-setup lineos-edu; do
     ( cd "pkgbuilds/$p" && makepkg -d -f --noconfirm ) \
         && cp "pkgbuilds/$p/$p-$LINEOS_PKGVER-"*.pkg.tar.zst airootfs/root/packages/ \
         || { echo "ERROR: building $p failed" >&2; exit 1; }

@@ -1,0 +1,15 @@
+#!/bin/sh
+# LineOS Setup - Copyright (c) Line Inc. All rights reserved. - https://lineinc.ro
+#
+# Last installer step (root, outside the new system):
+#   mark-firstrun TARGET_ROOT USERNAME
+# The assistant lineos-firstrun opens at USERNAME's first login, and never
+# again (it writes ~/.config/lineos-firstrun.done when it opens).
+[ -d "${1:-}/etc" ] && [ -n "${2:-}" ] || exit 0
+echo "$2" > "$1/etc/lineos-firstrun"
+chmod 644 "$1/etc/lineos-firstrun"
+# LineOS offline install: the live system was copied, without its installer
+[ -x "$1/usr/bin/pacman" ] && command -v arch-chroot >/dev/null &&
+    arch-chroot "$1" pacman -Q lineos-setup >/dev/null 2>&1 &&
+    arch-chroot "$1" pacman -Rn --noconfirm lineos-setup
+echo "mark-firstrun: assistant at the first login of $2"

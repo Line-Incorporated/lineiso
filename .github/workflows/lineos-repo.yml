@@ -20,6 +20,9 @@ on:
       - "airootfs/**"
       - "pkgbuilds/**"
       - "edu/**"
+      - "crash/**"
+      - "account/**"
+      - "setup/**"
       - ".github/workflows/lineos-repo.yml"
       - ".github/scripts/build-lineos-repo.sh"
   schedule:
