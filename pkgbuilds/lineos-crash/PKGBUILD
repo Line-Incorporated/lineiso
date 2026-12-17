@@ -1,0 +1,25 @@
+# LineOS - Copyright (c) Line Inc. All rights reserved. - https://lineinc.ro
+#
+# LineOS crash reports: after a crash the computer restarts and a full-screen
+# report shows a LINE-XXXX error code (LINEOS-ERROR-CODES.txt explains them).
+# The same files as LineOS Lite (crash/files of this repository).
+
+pkgname=lineos-crash
+pkgver=${LINEOS_PKGVER:-1.0}
+pkgrel=1
+pkgdesc="LineOS crash screen and LINE-XXXX error codes"
+arch=('any')
+url="https://lineinc.ro"
+license=('LicenseRef-LineInc')
+depends=('python' 'python-gobject' 'gtk3' 'libnotify' 'xdg-utils')
+install=lineos-crash.install
+
+package() {
+    cd "$startdir/../../crash/files"
+    # OpenRC files are for LineOS Lite only
+    find . -type f ! -path './etc/init.d/*' ! -name '*.pyc' | while read -r f; do
+        mode=644
+        [[ -x $f ]] && mode=755
+        install -Dm$mode "$f" "$pkgdir/${f#./}"
+    done
+}

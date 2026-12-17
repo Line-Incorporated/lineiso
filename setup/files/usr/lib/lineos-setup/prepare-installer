@@ -1,0 +1,128 @@
+#!/bin/sh
+# LineOS Setup - Copyright (c) Line Inc. All rights reserved. - https://lineinc.ro
+#
+# Runs as root before Calamares starts (LineOS and LineOS Lite):
+#   prepare-installer online|offline [fullscreen|window]
+# Makes /etc/calamares/settings.conf for the chosen install type, with the
+# LineOS Setup look: the product's branding plus the step timeline sidebar and
+# button bar of /usr/share/lineos-setup/calamares, full screen when started
+# from the boot menu entry "Install". The last step (mark-firstrun) makes the
+# assistant (Wi-Fi, Line account) open once, at the first start of the new
+# system.
+set -eu
+MODE=${1:-}
+STYLE=${2:-window}
+C=${LINEOS_CALAMARES_DIR:-/etc/calamares}   # a test copy can be given
+QML=${LINEOS_SETUP_QML:-/usr/share/lineos-setup/calamares}
+
+case $MODE in online|offline) ;; *) echo "usage: $0 online|offline [fullscreen|window]" >&2; exit 2 ;; esac
+src=$C/settings_$MODE.conf
+[ -r "$src" ] || { echo "prepare-installer: $src is missing" >&2; exit 1; }
+
+base=$(sed -n 's/^branding:[[:space:]]*//p' "$src" | head -n 1 | tr -d "\"' \r")
+base=${base%-setup}
+[ -n "$base" ] && [ -r "$C/branding/$base/branding.desc" ] \
+    || { echo "prepare-installer: branding '$base' not found" >&2; exit 1; }
+new=$base-setup
+dir=$C/branding/$new
+
+rm -rf "$dir"
+cp -a "$C/branding/$base" "$dir"
+# the LineOS Setup look: step timeline, button bar and light pages
+cp "$QML"/calamares-sidebar.qml "$QML"/calamares-navigation.qml "$QML"/stylesheet.qss "$dir"/
+if [ "$STYLE" = fullscreen ]; then
+    expand="fullscreen"
+else
+    expand="normal"
+fi
+sed -i -e "s/^componentName:.*/componentName: $new/" \
+       -e "s/^sidebar:.*/sidebar: qml/" \
+       -e "s/^navigation:.*/navigation: qml/" \
+       -e "s/^windowExpanding:.*/windowExpanding: $expand/" \
+       -e "s/^windowSize:.*/windowSize: 1180px,740px/" \
+       -e "s/^windowPlacement:.*/windowPlacement: center/" \
+       -e "s/^welcomeStyleCalamares:.*/welcomeStyleCalamares: false/" \
+       "$dir/branding.desc"
+for key in "sidebar: qml" "navigation: qml" "windowExpanding: $expand"; do
+    grep -q "^$key" "$dir/branding.desc" || printf '%s\n' "$key" >> "$dir/branding.desc"
+done
+# welcome picture: the product's banner is white text for dark pages; draw
+# the name in dark text with the version in LineOS green for the light pages
+python3 - "$dir" <<'PY' || echo "prepare-installer: welcome picture kept"
+import re, sys
+import cairo
+d = sys.argv[1]
+desc = open(d + "/branding.desc").read()
+def get(key):
+    m = re.search(r"^\s*" + key + r":\s*(.+?)\s*$", desc, flags=re.M)
+    return m.group(1).strip("\"'") if m else ""
+product, versioned = get("productName"), get("versionedName")
+version = versioned.replace(product, "").strip() or get("version")
+W, H = 900, 150
+img = cairo.ImageSurface(cairo.FORMAT_ARGB32, W, H)
+cr = cairo.Context(img)
+cr.select_font_face("Noto Sans", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD)
+cr.set_font_size(64)
+gap = 18
+w1 = cr.text_extents(product).x_advance
+w2 = cr.text_extents(version).x_advance if version else 0
+x = (W - w1 - (gap + w2 if version else 0)) / 2
+cr.move_to(x, 98); cr.set_source_rgb(0x1d / 255, 0x24 / 255, 0x20 / 255); cr.show_text(product)
+if version:
+    cr.move_to(x + w1 + gap, 98); cr.set_source_rgb(0x39 / 255, 0xc6 / 255, 0x53 / 255); cr.show_text(version)
+img.write_to_png(d + "/welcome-setup.png")
+# the small banner above it is white text too, and would show the name twice
+desc = re.sub(r"^\s*productBanner:.*\n", "", desc, flags=re.M)
+desc = re.sub(r"^(\s*productWelcome:\s*).*$", r'\1"welcome-setup.png"', desc, flags=re.M)
+open(d + "/branding.desc", "w").write(desc)
+PY
+# LineOS: the boot loader page is drawn in dark colours; light like the others
+if [ -f "$dir/packagechooserq.qml" ]; then
+    sed -i -e '/^ *color: "#ffffff"/s/#ffffff/#1d2420/' -e 's/#2a2e32/#f7f9f8/g' -e 's/#1b1e20/#ffffff/g' \
+        -e 's/#646b75/#cfd8d3/g' -e 's/#3498db/#39c653/g' "$dir/packagechooserq.qml"
+fi
+chmod -R a+rX "$dir"
+
+# LineOS: "usersq" has fixed white texts; the same page as LineOS Lite instead
+users=usersq
+[ -e /usr/lib/calamares/modules/users/module.desc ] && [ -r "$C/modules/users.conf" ] && users=users
+sed -e "s/^branding:.*/branding: $new/" -e "s/^\([[:space:]]*\)- usersq[[:space:]]*\$/\1- $users/" "$src" > "$C/settings.conf"
+
+# the assistant at the first start (lineos-firstrun), just before unmounting
+cat > "$C/modules/shellprocess_lineos_firstrun.conf" <<'CONF'
+# LineOS Setup: the new user gets the assistant at the first login, once
+dontChroot: true
+timeout: 30
+script:
+  - "-/usr/lib/lineos-setup/mark-firstrun ${ROOT} ${USER}"
+i18n:
+  name: "First start"
+CONF
+python3 - "$C/settings.conf" <<'PY'
+import re, sys
+p = sys.argv[1]; t = open(p).read()
+inst = "- id:       lineos_firstrun\n  module:   shellprocess\n  config:   shellprocess_lineos_firstrun.conf\n"
+if re.search(r"^instances:[ \t]*$", t, flags=re.M):
+    t = re.sub(r"^instances:[ \t]*\n", lambda m: m.group(0) + inst, t, count=1, flags=re.M)
+else:
+    t = re.sub(r"^(sequence:)", "instances:\n" + inst + r"\1", t, count=1, flags=re.M)
+last = [m for m in re.finditer(r"^([ \t]*)- umount[ \t]*$", t, flags=re.M)]
+if last:
+    m = last[-1]
+    t = t[:m.start()] + m.group(1) + "- shellprocess@lineos_firstrun\n" + t[m.start():]
+else:
+    print("prepare-installer: no umount step, no assistant at the first start")
+open(p, "w").write(t)
+PY
+# LineOS: some pages (users, boot loader) are KDE pages with the colours of the
+# desktop, which is dark; light ones with LineOS green for the installer only
+# (lineos-setup starts it with XDG_CONFIG_HOME=/run/lineos-setup/config)
+light=/usr/share/color-schemes/BreezeLight.colors
+if [ -r "$light" ]; then
+    mkdir -p /run/lineos-setup/config
+    awk '/^\[/ { sel = ($0 == "[Colors:Selection]") }
+         sel && /^BackgroundNormal=/ { print "BackgroundNormal=57,198,83"; next }
+         /^Decoration(Focus|Hover)=/ { sub(/=.*/, "=57,198,83") }
+         { print }' "$light" > /run/lineos-setup/config/kdeglobals
+fi
+echo "prepare-installer: $MODE install, branding $new ($expand)"

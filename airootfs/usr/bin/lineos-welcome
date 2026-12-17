@@ -63,6 +63,11 @@ open_support() {
 install_lineos() {
     is_live || die "LineOS can only be installed from the LineOS live ISO."
     [[ -x /usr/bin/calamares ]] || die "The LineOS installer (Calamares) is not available."
+    # the full-screen LineOS Setup (the same as the boot menu entry "Install")
+    if command -v lineos-setup >/dev/null; then
+        lineos-setup --install >/dev/null 2>&1 &
+        exit 0
+    fi
     if pgrep -x calamares >/dev/null; then
         yad --title="$TITLE" --window-icon="$ICON" --image=dialog-information --center \
             --text="The LineOS installer is already running." --button=OK:0
@@ -103,8 +108,14 @@ install_lineos() {
         echo "########## Calamares version: $(pacman -Q calamares 2>/dev/null | awk '{print $NF}')"
     } > "$INSTALL_LOG"
 
-    sudo cp "$CALAMARES_DIR/settings_$mode.conf" "$CALAMARES_DIR/settings.conf" >> "$INSTALL_LOG" 2>&1 \
-        || die "Could not prepare the installer configuration."
+    # LineOS Setup look (step timeline) when lineos-setup is installed
+    if [[ -x /usr/lib/lineos-setup/prepare-installer ]]; then
+        sudo /usr/lib/lineos-setup/prepare-installer "$mode" window >> "$INSTALL_LOG" 2>&1 \
+            || die "Could not prepare the installer configuration."
+    else
+        sudo cp "$CALAMARES_DIR/settings_$mode.conf" "$CALAMARES_DIR/settings.conf" >> "$INSTALL_LOG" 2>&1 \
+            || die "Could not prepare the installer configuration."
+    fi
 
     # optional user hook shipped in the live user's home (advanced users)
     if [[ -r "$HOME/user-commands-before.bash" ]]; then
@@ -143,6 +154,7 @@ main_window() {
         is_live && buttons+=(--button="Install LineOS!system-software-install!Install LineOS (online or offline)":10)
         is_live || buttons+=(--button="Update LineOS!system-software-update!Get the latest LineOS, Arch and app updates":40)
         is_live || buttons+=(--button="Boot Animation!preferences-desktop-theme!Choose the LineOS 1.0 animation or the logo with the spinner":50)
+        is_live || ! command -v line-account >/dev/null || buttons+=(--button="Line Account!line-account!Sign in to your Line account: your devices and Line Inc. support":60)
         buttons+=(--button="Update Mirrors &amp; Keyrings!view-refresh!Rank fast mirrors and refresh the package keyrings":20)
         buttons+=(--button="Support &amp; Docs!help-browser!Open $URL":30)
         buttons+=(--button="Close!window-close":1)
@@ -156,6 +168,7 @@ main_window() {
             30) open_support ;;
             40) update_lineos ;;
             50) lineos-boot-animation & ;;
+            60) line-account & ;;
             *)  break ;;
         esac
     done
@@ -177,6 +190,9 @@ case "$1" in
             rm -f "$config/autostart/lineos-welcome.desktop"
             [[ -e "$marker" ]] && exit 0
             mkdir -p "$config" && touch "$marker"
+            # first start after the installation: the full-screen assistant
+            # (lineos-firstrun: Wi-Fi, Line account) instead of this window
+            [[ "$(cat /etc/lineos-firstrun 2>/dev/null)" == "$(id -un)" ]] && command -v lineos-firstrun >/dev/null && exit 0
         fi
         main_window
         ;;

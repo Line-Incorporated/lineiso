@@ -1,0 +1,11 @@
+post_install() {
+    systemctl enable line-crash.service >/dev/null 2>&1 || true
+    [ -d /run/systemd/system ] && systemctl start line-crash.service >/dev/null 2>&1 || true
+    echo "  LineOS crash reports are on. Error codes: line-crash codes"
+}
+post_upgrade() {
+    [ -d /run/systemd/system ] && systemctl try-restart line-crash.service >/dev/null 2>&1 || true
+}
+pre_remove() {
+    systemctl disable --now line-crash.service >/dev/null 2>&1 || true
+}

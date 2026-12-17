@@ -1,0 +1,12 @@
+#!/bin/sh
+# LineOS Setup - Copyright (c) Line Inc. All rights reserved. - https://lineinc.ro
+#
+# LineOS Lite live ISO, boot menu entry "Install LineOS Lite" (lineos_setup=1):
+# the setup screen alone with the Xfce window manager, then the Xfce desktop
+# when the user picks "Try LineOS Lite" (or if the screen stops).
+xfsettingsd --daemon >/dev/null 2>&1
+xfwm4 --compositor=off >/dev/null 2>&1 &
+wm=$!
+/usr/bin/lineos-setup
+kill "$wm" 2>/dev/null
+exec startxfce4

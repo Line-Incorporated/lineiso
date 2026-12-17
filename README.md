@@ -61,8 +61,8 @@ This repository builds the LineOS installer ISO and the LineOS packages.
     <td align="center"><img src="docs/screenshots/boot-spinner.png" alt="LineOS loading screen" /><br/><sub><b>Loading screen</b></sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/screenshots/install-mode.png" alt="Choosing online or offline install" /><br/><sub><b>Online or offline install</b></sub></td>
-    <td align="center"><img src="docs/screenshots/installer.png" alt="LineOS installer" /><br/><sub><b>LineOS installer (Calamares)</b></sub></td>
+    <td align="center"><img src="docs/screenshots/installer.png" alt="LineOS installer, full screen" /><br/><sub><b>"Install LineOS" in the boot menu: the installer, full screen</b></sub></td>
+    <td align="center"><img src="docs/screenshots/installing.png" alt="Installing LineOS" /><br/><sub><b>Installing</b></sub></td>
   </tr>
   <tr>
     <td align="center"><img src="docs/screenshots/edition-lineos.png" alt="Edition page: LineOS" /><br/><sub><b>Edition page: LineOS (home and work)</b></sub></td>
@@ -73,7 +73,11 @@ This repository builds the LineOS installer ISO and the LineOS packages.
     <td align="center"><img src="docs/screenshots/install-done.png" alt="Installation finished" /><br/><sub><b>Installation finished</b></sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/screenshots/desktop-installed.png" alt="Installed LineOS desktop" /><br/><sub><b>Installed LineOS with LineOS Welcome</b></sub></td>
+    <td align="center"><img src="docs/screenshots/first-start.png" alt="First start: the assistant says hello" /><br/><sub><b>First start: the assistant (opens once)</b></sub></td>
+    <td align="center"><img src="docs/screenshots/first-start-account.png" alt="First start: Line account" /><br/><sub><b>First start: Line account (optional)</b></sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/desktop-installed.png" alt="Installed LineOS desktop" /><br/><sub><b>Installed LineOS</b></sub></td>
     <td align="center"><img src="docs/screenshots/fastfetch-installed.png" alt="System information on an installed LineOS" /><br/><sub><b>System information (fastfetch) on an installed LineOS</b></sub></td>
   </tr>
   <tr>
@@ -123,6 +127,8 @@ This repository builds the LineOS installer ISO and the LineOS packages.
 ## 🛡️ Features
 
 ### 🚀 Easy Installation
+- **LineOS Setup**: choose *Install LineOS* in the boot menu and the installer opens full screen.
+- **First start**: a short assistant helps with Wi-Fi and the Line account. It opens once and never again.
 - **LineOS Welcome**: starts with the live session and installs LineOS in one click.
 - **Calamares Installer**, rebranded for LineOS, with two modes:
   - **Offline**: installs the KDE Plasma desktop exactly as on the ISO. No internet needed.

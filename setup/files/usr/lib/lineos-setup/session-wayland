@@ -1,0 +1,13 @@
+#!/bin/bash
+# LineOS Setup - Copyright (c) Line Inc. All rights reserved. - https://lineinc.ro
+#
+# LineOS live ISO, boot menu entry "Install LineOS" (lineos_setup=1): the
+# setup screen alone, full screen in KWin, without the Plasma desktop.
+# Returns when the user picks "Try LineOS" (or if the screen stops), and the
+# live user's ~/.bash_profile then starts Plasma as usual.
+export XDG_SESSION_TYPE=wayland
+export XDG_CURRENT_DESKTOP=KDE
+export QT_QPA_PLATFORM="wayland;xcb"
+export GDK_BACKEND="wayland,x11"
+kwin_wayland --xwayland --no-lockscreen --no-global-shortcuts \
+    --exit-with-session /usr/bin/lineos-setup

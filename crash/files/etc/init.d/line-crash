@@ -1,0 +1,17 @@
+#!/sbin/openrc-run
+# LineOS Lite crash reports - Copyright (c) Line Inc. - https://lineinc.ro
+description="LineOS crash reports (error codes after a crash)"
+command=/usr/bin/line-crash
+command_args=watch
+command_background=true
+pidfile=/run/line-crash.pid
+
+depend() {
+	need localmount
+	before xdm lightdm display-manager
+}
+
+stop_post() {
+	# only a clean shutdown gets here: no crash report at the next start
+	/usr/bin/line-crash stop
+}

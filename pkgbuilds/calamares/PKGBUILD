@@ -35,6 +35,9 @@ prepare() {
     }
     '
     awk -i inplace -v version="${pkgver}" -v release="${release_name}" "$replace_command" "${srcdir}/calamares-${pkgver}/data/eos/branding/endeavouros/branding.desc"
+    # LineOS Setup: the installer is "the installer", not "Calamares", in the one
+    # message that named it (modules missing at start-up)
+    sed -i -e 's/"Calamares Initialization Failed"/"The installer could not start"/' -e 's/Calamares was unable to load all of the configured modules. "/The installer could not load all of its parts. "/' -e 's/"This is a problem with the way Calamares is being used by the distribution."/"Please report this to Line Inc. at https:\/\/lineinc.ro."/' "${srcdir}/calamares-${pkgver}/src/libcalamaresui/ViewManager.cpp"
 }
 
 build() {

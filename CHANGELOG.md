@@ -11,6 +11,14 @@
 * Calamares fix: offline installs no longer abort at "Apply minor fixes" (wallpaper was copied to a missing EndeavourOS folder)
 * Calamares fix: the installer starts in English and keeps the language the user picks (no more GeoIP switch to the local language)
 
+## LineOS Setup and the first start (December 2026)
+* Boot menu "Install LineOS": the installer opens at once, full screen, with a step timeline
+* First start after installing: a full-screen assistant (Wi-Fi, Line account). It opens once and never again; LineOS Welcome stays in the app menu
+* Fixed: on fast computers the installed system stayed on the boot logo. The boot animation could wait longer than systemd allows (20 s), so the splash was never closed and the login screen had no graphics card
+* Installer: every page is light now, the boot loader and user pages too
+* Line Account app: sign in, see your devices, ask for support
+* Crash screen with LINE-XXXX codes, explained in LINEOS-ERROR-CODES.txt
+
 ## Smaller ISO (December 2026)
 * Calamares is built as a release build and stripped (the debug build was 144 MiB); its build tools (qt6-tools with clang/llvm, doxygen, pybind11) and qt6-webengine are no longer installed on the ISO and every offline install (~400 MiB)
 * Live initramfs without nouveau and its NVIDIA firmware: 106 MiB smaller; NVIDIA PCs load the driver from the live system right after

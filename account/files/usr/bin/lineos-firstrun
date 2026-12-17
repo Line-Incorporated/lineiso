@@ -1,0 +1,336 @@
+#!/usr/bin/env python3
+# LineOS - Copyright (c) Line Inc. All rights reserved. - https://lineinc.ro
+#
+# The assistant at the first start after installing LineOS or LineOS Lite,
+# step by step like a new Mac:
+#
+#   Hello -> Wi-Fi (not shown when already connected) -> Line account
+#   (only with internet) -> ready
+#
+# It runs once in the life of the installation: the installer writes the new
+# user's name to /etc/lineos-firstrun, and ~/.config/lineos-firstrun.done is
+# written as soon as the assistant opens. Systems that only get this package
+# as an update, and users added later, never see it.
+#
+#   lineos-firstrun --autostart   /etc/xdg/autostart (does nothing normally)
+#   lineos-firstrun --pending     exit 0 if it is this user's first start
+#   lineos-firstrun --test        show it now (changes no marker)
+
+import os
+import pwd
+import sys
+
+sys.path.insert(0, "/usr/lib/line-account")
+
+MARK = "/etc/lineos-firstrun"
+DONE = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"), "lineos-firstrun.done")
+
+
+def pending():
+    if os.path.exists(DONE):
+        return False
+    try:
+        with open(MARK) as f:
+            return f.read().strip() == pwd.getpwuid(os.getuid()).pw_name
+    except (OSError, KeyError):
+        return False
+
+
+if __name__ == "__main__" and "--test" not in sys.argv[1:]:
+    if not pending():
+        sys.exit(1 if "--pending" in sys.argv[1:] else 0)
+    if "--pending" in sys.argv[1:]:
+        sys.exit(0)
+
+import lineaccount as la  # noqa: E402
+from setupui import (ACCOUNT_ICON, LOGO, PRODUCT, Gtk, SetupWindow, button, entry,  # noqa: E402
+                     field, image, in_thread, label, ui_lang)
+
+TEXT = {
+    "en": {
+        "e.wrong_login": "The email or password is not right.",
+        "e.email_not_verified": "Confirm your email first: open the link we sent you (we just sent it again), then sign in.",
+        "e.email_taken": "There is already a Line account with this email. Sign in instead.",
+        "e.invalid_email": "This email address does not look right.",
+        "e.weak_password": "Choose a password of at least 10 characters.",
+        "e.too_many_attempts": "Too many tries. Wait a few minutes, then try again.",
+        "e.offline": "No connection to lineinc.ro. Check the internet, or set up later.",
+        "e.agree": "To create an account, agree to the Terms of Use.",
+        "e.fields": "Fill in every field.",
+        "e.other": "Something went wrong ({c}). Try again, or set up later.",
+        "acct_title": "Sign in with your Line account",
+        "acct_sub": "Your devices, settings and Line Inc. support in one place: the same account as on lineinc.ro and in LineBrowser.",
+        "email": "Email",
+        "password": "Password",
+        "name": "Your name",
+        "newpass": "Password (at least 10 characters)",
+        "signin": "Sign In",
+        "create": "Create a Line account",
+        "create_go": "Create Account",
+        "have": "I already have a Line account",
+        "new_title": "Create your Line account",
+        "agree": "I agree to the Line Inc. Terms of Use and Privacy Policy (lineinc.ro).",
+        "later": "Set Up Later",
+        "signed_as": "Signed in as {n}",
+        "other": "Use a different account",
+        "acct_note": "Line Inc. keeps your email, name and the list of your devices. Your password is never stored, and nothing is shared or sold.",
+        "check_email": "Almost done. We sent a link to {e}. Open it to confirm your email, then sign in here.",
+        "hello": "Hello",
+        "hello_sub": "Welcome to {p}. A few short steps and your computer is ready.",
+        "skip_all": "Skip and go to the desktop",
+        "net_sub": "For updates, the web and your Line account. You can also do this later.",
+        "signed_sub": "You are signed in on this computer. You can manage the account any time in Line Account.",
+        "ready": "You are all set",
+        "ready_sub": "{p} is ready to use.",
+        "tip_update": "Updates: open {p} Welcome and choose “Update {p}”.",
+        "tip_account": "Line account: open Line Account to sign in, see your devices or ask for support.",
+        "start": "Start using {p}",
+    },
+    "ro": {
+        "e.wrong_login": "E-mailul sau parola nu sunt corecte.",
+        "e.email_not_verified": "Confirmă mai întâi e-mailul: deschide linkul primit (tocmai l-am retrimis), apoi conectează-te.",
+        "e.email_taken": "Există deja un cont Line cu acest e-mail. Conectează-te.",
+        "e.invalid_email": "Adresa de e-mail nu pare corectă.",
+        "e.weak_password": "Alege o parolă de cel puțin 10 caractere.",
+        "e.too_many_attempts": "Prea multe încercări. Așteaptă câteva minute și încearcă din nou.",
+        "e.offline": "Nu există conexiune cu lineinc.ro. Verifică internetul sau configurează mai târziu.",
+        "e.agree": "Pentru a crea un cont, acceptă Termenii de utilizare.",
+        "e.fields": "Completează toate câmpurile.",
+        "e.other": "Ceva n-a mers ({c}). Încearcă din nou sau configurează mai târziu.",
+        "acct_title": "Conectează-te cu contul Line",
+        "acct_sub": "Dispozitivele, setările și asistența Line Inc. într-un singur loc: același cont ca pe lineinc.ro și în LineBrowser.",
+        "email": "E-mail",
+        "password": "Parolă",
+        "name": "Numele tău",
+        "newpass": "Parolă (cel puțin 10 caractere)",
+        "signin": "Conectare",
+        "create": "Creează un cont Line",
+        "create_go": "Creează contul",
+        "have": "Am deja un cont Line",
+        "new_title": "Creează-ți contul Line",
+        "agree": "Sunt de acord cu Termenii de utilizare și Politica de confidențialitate Line Inc. (lineinc.ro).",
+        "later": "Mai târziu",
+        "signed_as": "Conectat ca {n}",
+        "other": "Folosește alt cont",
+        "acct_note": "Line Inc. păstrează e-mailul, numele și lista dispozitivelor tale. Parola nu este salvată niciodată și nimic nu este partajat sau vândut.",
+        "check_email": "Aproape gata. Am trimis un link la {e}. Deschide-l ca să confirmi e-mailul, apoi conectează-te aici.",
+        "hello": "Bun venit",
+        "hello_sub": "Acesta este {p}. Câțiva pași scurți și calculatorul e gata.",
+        "skip_all": "Sari peste și mergi la desktop",
+        "net_sub": "Pentru actualizări, internet și contul tău Line. Poți face asta și mai târziu.",
+        "signed_sub": "Ești conectat pe acest calculator. Poți gestiona contul oricând în Cont Line.",
+        "ready": "Totul e gata",
+        "ready_sub": "Poți folosi {p}.",
+        "tip_update": "Actualizări: deschide {p} Welcome și alege „Update {p}”.",
+        "tip_account": "Cont Line: deschide Cont Line ca să te conectezi, să-ți vezi dispozitivele sau să ceri ajutor.",
+        "start": "Începe să folosești {p}",
+    },
+}
+
+
+class FirstRun(SetupWindow):
+    def __init__(self):
+        self.account = la.load()
+        super().__init__(PRODUCT, TEXT, os.environ.get("LANG") or "en_US.UTF-8")
+        self.show_account()
+
+    def pages(self):
+        return (("hello", self.page_hello()),
+                ("network", self.page_network(self.tx("net_sub"), lambda: self.go("hello"), self.after_network)),
+                ("account", self.page_account()), ("ready", self.page_ready()))
+
+    # ---- Hello ----------------------------------------------------------------
+    def page_hello(self):
+        c = self.card(560)
+        c.pack_start(image(LOGO, 88), False, False, 4)
+        c.pack_start(label(self.tx("hello"), "ls-hello", xalign=0.5), False, False, 0)
+        c.pack_start(label(self.tx("hello_sub"), "ls-sub", xalign=0.5), False, False, 0)
+        go = button(self.tx("continue"), "ls-primary", self.after_hello)
+        go.set_halign(Gtk.Align.CENTER)
+        c.pack_start(go, False, False, 10)
+        skip = button(self.tx("skip_all"), "ls-link", Gtk.main_quit)
+        skip.set_halign(Gtk.Align.CENTER)
+        c.pack_start(skip, False, False, 0)
+        return c
+
+    def after_hello(self):
+        # like on a Mac: no Wi-Fi page when the computer is already online
+        self.go("account" if self.net else "network")
+
+    def after_network(self):
+        self.go("account" if self.net else "ready")
+
+    def before_account(self):
+        self.go("hello" if self.net else "network")
+
+    # ---- Line Account ----------------------------------------------------------
+    def page_account(self):
+        c = self.card(560)
+        self.acct_stack = Gtk.Stack()
+        self.acct_stack.set_transition_type(Gtk.StackTransitionType.CROSSFADE)
+        self.acct_stack.set_vhomogeneous(False)
+        self.acct_stack.set_interpolate_size(True)
+        self.acct_stack.add_named(self.account_signin(), "signin")
+        self.acct_stack.add_named(self.account_create(), "create")
+        self.acct_stack.add_named(self.account_done(), "done")
+        c.pack_start(self.acct_stack, False, False, 0)
+        c.pack_start(label(self.tx("acct_note"), "ls-small", xalign=0.5), False, False, 4)
+        return c
+
+    def account_signin(self):
+        v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        self.heading(v, self.tx("acct_title"), self.tx("acct_sub"), ACCOUNT_ICON, 64)
+        email = entry(purpose=Gtk.InputPurpose.EMAIL)
+        pw = entry(password=True)
+        err = label("", "ls-err", xalign=0.5)
+        self.si_email, self.si_err = email, err
+        self.si_info = label("", "ls-small", xalign=0.5)
+        self.si_info.set_no_show_all(True)
+        v.pack_start(self.si_info, False, False, 0)
+        go = button(self.tx("signin"), "ls-primary", lambda: self.do_signin(email, pw, err, go))
+        email.connect("activate", lambda *_: pw.grab_focus())
+        pw.connect("activate", lambda *_: self.do_signin(email, pw, err, go))
+        for w in (field(self.tx("email"), email), field(self.tx("password"), pw), err):
+            v.pack_start(w, False, False, 0)
+        links = Gtk.Box(spacing=10)
+        links.pack_start(button(self.tx("create"), "ls-link", lambda: self.acct_stack.set_visible_child_name("create")),
+                         False, False, 0)
+        v.pack_start(links, False, False, 0)
+        btns = Gtk.Box(spacing=10)
+        btns.pack_start(button(self.tx("back"), "ls-plain", self.before_account), False, False, 0)
+        btns.pack_end(go, False, False, 0)
+        btns.pack_end(button(self.tx("later"), "ls-plain", lambda: self.go("ready")), False, False, 0)
+        v.pack_start(btns, False, False, 6)
+        return v
+
+    def account_create(self):
+        v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        self.heading(v, self.tx("new_title"), None, ACCOUNT_ICON, 56)
+        name = entry(purpose=Gtk.InputPurpose.NAME)
+        email = entry(purpose=Gtk.InputPurpose.EMAIL)
+        pw = entry(password=True)
+        agree = Gtk.CheckButton()
+        agree.add(label(self.tx("agree"), "ls-small"))
+        err = label("", "ls-err", xalign=0.5)
+        go = button(self.tx("create_go"), "ls-primary",
+                    lambda: self.do_create(name, email, pw, agree, err, go))
+        for w in (field(self.tx("name"), name), field(self.tx("email"), email),
+                  field(self.tx("newpass"), pw), agree, err):
+            v.pack_start(w, False, False, 0)
+        v.pack_start(button(self.tx("have"), "ls-link", lambda: self.acct_stack.set_visible_child_name("signin")),
+                     False, False, 0)
+        btns = Gtk.Box(spacing=10)
+        btns.pack_start(button(self.tx("back"), "ls-plain", self.before_account), False, False, 0)
+        btns.pack_end(go, False, False, 0)
+        btns.pack_end(button(self.tx("later"), "ls-plain", lambda: self.go("ready")), False, False, 0)
+        v.pack_start(btns, False, False, 6)
+        return v
+
+    def account_done(self):
+        v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        av = Gtk.Box()
+        av.get_style_context().add_class("ls-avatar")
+        av.set_halign(Gtk.Align.CENTER)
+        self.avatar = label("", xalign=0.5, wrap=False)
+        self.avatar.set_hexpand(True)
+        av.pack_start(self.avatar, True, True, 0)
+        av.set_size_request(80, 80)
+        v.pack_start(av, False, False, 0)
+        self.signed_title = label("", "ls-title", xalign=0.5)
+        self.signed_email = label("", "ls-sub", xalign=0.5)
+        v.pack_start(self.signed_title, False, False, 0)
+        v.pack_start(self.signed_email, False, False, 0)
+        v.pack_start(label(self.tx("signed_sub"), "ls-small", xalign=0.5), False, False, 4)
+        btns = Gtk.Box(spacing=10)
+        btns.pack_start(button(self.tx("other"), "ls-link", self.sign_out), False, False, 0)
+        btns.pack_end(button(self.tx("continue"), "ls-primary", lambda: self.go("ready")), False, False, 0)
+        v.pack_start(btns, False, False, 6)
+        return v
+
+    def show_account(self):
+        a = self.account
+        if a:
+            name = a.get("name") or a.get("email", "")
+            self.avatar.set_text((name[:1] or "L").upper())
+            self.signed_title.set_text(self.tx("signed_as", n=name))
+            self.signed_email.set_text(a.get("email", ""))
+            self.acct_stack.set_visible_child_name("done")
+        elif self.acct_stack.get_visible_child_name() == "done":
+            self.acct_stack.set_visible_child_name("signin")
+
+    def api_error(self, e):
+        code = getattr(e, "code", None) or "other"
+        key = "e." + code
+        return self.t[key] if key in self.t else self.tx("e.other", c=code)
+
+    def do_signin(self, email, pw, err, go):
+        if not email.get_text().strip() or not pw.get_text():
+            return err.set_text(self.tx("e.fields"))
+        err.set_text("")
+        self.busy((email, pw, go), True)
+
+        def done(res):
+            self.busy((email, pw, go), False)
+            if isinstance(res, Exception):
+                return err.set_text(self.api_error(res))
+            pw.set_text("")
+            self.account = res
+            self.show_account()
+
+        in_thread(lambda: la.sign_in(email.get_text().strip(), pw.get_text()), done)
+
+    def do_create(self, name, email, pw, agree, err, go):
+        if not (name.get_text().strip() and email.get_text().strip() and pw.get_text()):
+            return err.set_text(self.tx("e.fields"))
+        if not agree.get_active():
+            return err.set_text(self.tx("e.agree"))
+        err.set_text("")
+        self.busy((name, email, pw, go), True)
+
+        def done(res):
+            self.busy((name, email, pw, go), False)
+            if isinstance(res, Exception):
+                return err.set_text(self.api_error(res))
+            pw.set_text("")
+            if res.get("verify"):
+                # confirm the email first, then sign in on the other tab
+                self.si_email.set_text(res.get("email", ""))
+                self.si_err.set_text("")
+                self.si_info.set_text(self.tx("check_email", e=res.get("email", "")))
+                self.si_info.show()
+                self.acct_stack.set_visible_child_name("signin")
+                return
+            self.account = res
+            self.show_account()
+
+        in_thread(lambda: la.create_account(name.get_text().strip(), email.get_text().strip(),
+                                            pw.get_text(), ui_lang(self.lang)), done)
+
+    def sign_out(self):
+        in_thread(la.sign_out, lambda _r: None)
+        self.account = None
+        self.show_account()
+
+    # ---- ready ------------------------------------------------------------------
+    def page_ready(self):
+        c = self.card(560)
+        self.heading(c, self.tx("ready"), self.tx("ready_sub"), LOGO, 72)
+        for tip in ("tip_update", "tip_account"):
+            c.pack_start(label(self.tx(tip), "ls-small", xalign=0.5), False, False, 0)
+        go = button(self.tx("start"), "ls-primary", Gtk.main_quit)
+        go.set_halign(Gtk.Align.CENTER)
+        c.pack_start(go, False, False, 10)
+        return c
+
+
+def main():
+    if "--test" not in sys.argv[1:]:
+        # first of all: it never comes back, whatever happens next
+        os.makedirs(os.path.dirname(DONE), exist_ok=True)
+        open(DONE, "w").close()
+    FirstRun()
+    Gtk.main()
+
+
+if __name__ == "__main__":
+    main()

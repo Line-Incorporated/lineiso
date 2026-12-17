@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Line Account
+Name[ro]=Cont Line
+GenericName=Account
+Comment=Sign in to your Line account, see your devices and get support
+Comment[ro]=Conectează-te la contul Line, vezi dispozitivele și primește suport
+Exec=line-account
+Icon=line-account
+Terminal=false
+Categories=Settings;System;
+Keywords=Line;account;login;sign in;devices;support;cont;conectare;
+StartupNotify=true
+StartupWMClass=ro.lineinc.LineAccount

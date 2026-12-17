@@ -1,0 +1,16 @@
+# LineOS crash reports - Copyright (c) Line Inc. - https://lineinc.ro
+[Unit]
+Description=LineOS crash reports (error codes after a crash)
+Documentation=file:///usr/share/doc/line-crash/LINEOS-ERROR-CODES.txt
+After=local-fs.target
+Before=display-manager.service systemd-user-sessions.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/line-crash watch
+ExecStop=/usr/bin/line-crash stop
+Restart=on-failure
+Nice=10
+
+[Install]
+WantedBy=multi-user.target
