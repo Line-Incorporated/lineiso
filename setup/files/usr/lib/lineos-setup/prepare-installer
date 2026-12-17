@@ -125,4 +125,7 @@ if [ -r "$light" ]; then
          /^Decoration(Focus|Hover)=/ { sub(/=.*/, "=57,198,83") }
          { print }' "$light" > /run/lineos-setup/config/kdeglobals
 fi
+# the last page: "Restart now" is ticked (like LineOS Lite), the first start follows
+[ -f "$C/modules/finished.conf" ] &&
+    sed -i 's/^restartNowMode:[[:space:]]*user-unchecked/restartNowMode: user-checked/' "$C/modules/finished.conf"
 echo "prepare-installer: $MODE install, branding $new ($expand)"
