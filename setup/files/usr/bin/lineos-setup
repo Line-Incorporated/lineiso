@@ -24,7 +24,7 @@ import sys
 
 sys.path.insert(0, "/usr/lib/line-account")
 from setupui import (LITE, LOGO, PRODUCT, VERSION, Gtk, GLib, SetupWindow,  # noqa: E402
-                     button, hidden, icon, image, label)
+                     button, hidden, icon, image, label, mascot)
 
 LIB = "/usr/lib/lineos-setup"
 LOG = os.path.expanduser("~/lineos-lite-install.log" if LITE else "~/lineos-install.log")
@@ -224,7 +224,7 @@ class Setup(SetupWindow):
     # ---- The installer ---------------------------------------------------------------
     def page_running(self):
         c = self.card(460)
-        c.pack_start(image(LOGO, 64), False, False, 0)
+        c.pack_start(mascot("thinking", 180), False, False, 0)
         self.spinner = Gtk.Spinner()
         self.spinner.set_size_request(32, 32)
         c.pack_start(self.spinner, False, False, 6)

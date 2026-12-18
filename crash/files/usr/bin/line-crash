@@ -113,7 +113,7 @@ def watch():
         except InterruptedError:
             continue
         prio = int(record.split(",", 1)[0] or 6) & 7
-        if prio > KEEP_LEVEL:
+        if prio > KEEP_LEVEL and not L.KEEP_INFO.search(record.partition(";")[2]):
             continue
         log.write(record if record.endswith("\n") else record + "\n")
         if prio <= 3:                 # error and worse: make sure it is on disk

@@ -43,8 +43,8 @@ if __name__ == "__main__" and "--test" not in sys.argv[1:]:
         sys.exit(0)
 
 import lineaccount as la  # noqa: E402
-from setupui import (ACCOUNT_ICON, LOGO, PRODUCT, Gtk, SetupWindow, button, entry,  # noqa: E402
-                     field, image, in_thread, label, ui_lang)
+from setupui import (ACCOUNT_ICON, PRODUCT, Gtk, SetupWindow, button, entry, mascot,  # noqa: E402
+                     field, in_thread, label, ui_lang)
 
 TEXT = {
     "en": {
@@ -142,7 +142,7 @@ class FirstRun(SetupWindow):
     # ---- Hello ----------------------------------------------------------------
     def page_hello(self):
         c = self.card(560)
-        c.pack_start(image(LOGO, 88), False, False, 4)
+        c.pack_start(mascot("hello", 210), False, False, 0)
         c.pack_start(label(self.tx("hello"), "ls-hello", xalign=0.5), False, False, 0)
         c.pack_start(label(self.tx("hello_sub"), "ls-sub", xalign=0.5), False, False, 0)
         go = button(self.tx("continue"), "ls-primary", self.after_hello)
@@ -314,7 +314,8 @@ class FirstRun(SetupWindow):
     # ---- ready ------------------------------------------------------------------
     def page_ready(self):
         c = self.card(560)
-        self.heading(c, self.tx("ready"), self.tx("ready_sub"), LOGO, 72)
+        c.pack_start(mascot("happy", 210), False, False, 0)
+        self.heading(c, self.tx("ready"), self.tx("ready_sub"))
         for tip in ("tip_update", "tip_account"):
             c.pack_start(label(self.tx(tip), "ls-small", xalign=0.5), False, False, 0)
         go = button(self.tx("start"), "ls-primary", Gtk.main_quit)
