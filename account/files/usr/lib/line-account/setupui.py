@@ -24,6 +24,8 @@ PRODUCT = "LineOS Lite" if LITE else "LineOS"
 VERSION = "1.0" if LITE else "1.0 Cookie"
 LOGO = "/usr/share/pixmaps/lineos-icon.png" if LITE else "/usr/share/lineos/lineos-icon.png"
 ACCOUNT_ICON = "/usr/share/icons/hicolor/scalable/apps/line-account.svg"
+# Dash, the Line mascot (lineos-account ships the pictures)
+DASH = "/usr/share/line-account/dash/dash-{}.png"
 WALLPAPERS = "/usr/share/backgrounds/lineos-lite" if LITE else "/usr/share/lineos/backgrounds"
 CHECK_URLS = ("https://lineinc.ro",
               "https://dl-cdn.alpinelinux.org" if LITE else "https://archlinux.org")
@@ -181,6 +183,14 @@ def image(path, size):
         return Gtk.Image.new_from_pixbuf(GdkPixbuf.Pixbuf.new_from_file_at_size(path, size, size))
     except Exception:  # noqa: BLE001
         return Gtk.Image.new_from_icon_name("system-software-install", Gtk.IconSize.DIALOG)
+
+
+def mascot(pose, width=200):
+    """Dash in one of his poses (hello, happy, thinking, sleep); the LineOS logo without the file."""
+    try:
+        return Gtk.Image.new_from_pixbuf(GdkPixbuf.Pixbuf.new_from_file_at_scale(DASH.format(pose), width, -1, True))
+    except Exception:  # noqa: BLE001
+        return image(LOGO, 72)
 
 
 def hidden(widget):

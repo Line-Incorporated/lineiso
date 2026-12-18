@@ -9,7 +9,6 @@
 #   line-crash-screen --show PATH  a given report (PATH without .txt/.json)
 import json
 import os
-import shutil
 import subprocess
 import sys
 import time
@@ -41,6 +40,9 @@ def notify(report):
                     f"{report['explain']}\nDetails: line-crash show"], check=False)
 
 
+DASH = "/usr/share/line-crash/dash-confused.png"
+SHOW_SECONDS = 15
+
 CSS = b"""
 window.line-crash { background-color: #000000; }
 .line-crash label { color: #f0faf2; }
@@ -50,11 +52,6 @@ window.line-crash { background-color: #000000; }
 .line-crash .title { font-size: 17pt; font-weight: 700; }
 .line-crash .body { font-size: 12.5pt; color: #c3d3c6; }
 .line-crash .small { font-size: 10.5pt; color: #8fa394; }
-.line-crash button { background: #141a15; color: #f0faf2; border: 1px solid #2c3a2f;
-                     border-radius: 10px; padding: 10px 18px; font-size: 12pt; box-shadow: none; }
-.line-crash button:hover { border-color: #4cc94c; }
-.line-crash button.primary { background: #4cc94c; color: #062a0c; border-color: #4cc94c; font-weight: 700; }
-.line-crash button:focus { outline: 3px solid #8ff0a0; outline-offset: 2px; }
 .line-crash .square { background-color: #4cc94c; border-radius: 4px; }
 .line-crash .dash { background-color: #000000; }
 """
@@ -95,6 +92,7 @@ def show_gtk(path, report):
     text.set_margin_start(120)
     text.set_margin_top(110)
     text.set_margin_end(40)
+    text.set_size_request(720, -1)  # wide enough that the wrapped lines keep the window on screen
     outer.pack_start(text, True, True, 0)
 
     text.pack_start(label("Seems like your system crashed.", "headline"), False, False, 0)
@@ -110,66 +108,41 @@ def show_gtk(path, report):
                           "All error codes: line-crash codes, or /usr/share/doc/line-crash/LINEOS-ERROR-CODES.txt",
                           "small"), False, False, 0)
 
-    buttons = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
-    buttons.set_margin_top(24)
-    text.pack_start(buttons, False, False, 0)
-
-    status = label("", "small")
-    text.pack_start(status, False, False, 0)
-
-    def save(_):
-        dest_dir = subprocess.run(["xdg-user-dir", "DOCUMENTS"], capture_output=True, text=True).stdout.strip() \
-            if shutil.which("xdg-user-dir") else ""
-        dest_dir = dest_dir if dest_dir and os.path.isdir(dest_dir) else os.path.expanduser("~")
-        dest = os.path.join(dest_dir, f"LineOS-crash-{report['code']}-{os.path.basename(path)[:15]}.txt")
-        shutil.copyfile(path + ".txt", dest)
-        status.set_text(f"Saved: {dest}  — attach it to your email to {L.CONTACT_EMAIL}")
-
-    def copy(_):
-        cb = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)
-        cb.set_text(f"{report['code']} - {report['title']} ({report['time']})", -1)
-        cb.store()
-        status.set_text(f"Copied {report['code']}")
-
-    def contact(_):
-        # Line Account (lineos-account) sends the report as a support ticket, with
-        # this code chosen; without it, the contact page opens in the browser.
-        if shutil.which("line-account"):
-            subprocess.Popen(["line-account", "--report", report["code"]])
-            Gtk.main_quit()
-        else:
-            subprocess.Popen(["xdg-open", L.CONTACT_URL])
-
+    # Like Windows and macOS: the screen only tells what happened, no buttons.
+    # It goes away by itself after 15 seconds (the report stays in 'line-crash list').
     def close(*_):
         Gtk.main_quit()
 
-    for text_, cb, primary in (("Save report", save, True), ("Copy code", copy, False),
-                               ("Send to Line Inc." if shutil.which("line-account") else "Contact Line Inc.", contact, False), ("Close", close, False)):
-        b = Gtk.Button(label=text_)
-        if primary:
-            b.get_style_context().add_class("primary")
-        b.connect("clicked", cb)
-        buttons.pack_start(b, False, False, 0)
+    from gi.repository import GLib
+    GLib.timeout_add_seconds(SHOW_SECONDS, close)
 
-    # the Line square, bottom right, like the LineOS boot animation
+    # Dash, the Line mascot, bottom right: a bit puzzled, like the person reading this.
+    # Without the picture, the plain Line square of the boot animation.
     corner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
     corner.set_valign(Gtk.Align.END)
     corner.set_margin_end(110)
-    corner.set_margin_bottom(110)
-    square = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-    square.set_size_request(200, 200)
-    square.get_style_context().add_class("square")
-    dash = Gtk.Box()
-    dash.set_size_request(50, 7)
-    dash.get_style_context().add_class("dash")
-    dash.set_halign(Gtk.Align.CENTER)
-    dash.set_valign(Gtk.Align.END)
-    dash.set_margin_bottom(64)
-    square.pack_end(dash, False, False, 0)
-    corner.pack_end(square, False, False, 0)
+    corner.set_margin_bottom(90)
+    try:
+        from gi.repository import GdkPixbuf
+        pic = GdkPixbuf.Pixbuf.new_from_file_at_scale(DASH, 340, -1, True)
+        corner.pack_end(Gtk.Image.new_from_pixbuf(pic), False, False, 0)
+    except Exception:
+        square = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        square.set_size_request(200, 200)
+        square.get_style_context().add_class("square")
+        dash = Gtk.Box()
+        dash.set_size_request(50, 7)
+        dash.get_style_context().add_class("dash")
+        dash.set_halign(Gtk.Align.CENTER)
+        dash.set_valign(Gtk.Align.END)
+        dash.set_margin_bottom(64)
+        square.pack_end(dash, False, False, 0)
+        corner.pack_end(square, False, False, 0)
     outer.pack_end(corner, False, False, 0)
 
-    win.connect("key-press-event", lambda w, e: close() if e.keyval == Gdk.KEY_Escape else None)
+    win.add_events(Gdk.EventMask.BUTTON_PRESS_MASK)
+    win.connect("key-press-event", close)
+    win.connect("button-press-event", close)
     win.connect("destroy", close)
     win.show_all()
     Gtk.main()
