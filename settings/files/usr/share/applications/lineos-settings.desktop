@@ -1,0 +1,30 @@
+[Desktop Entry]
+Type=Application
+Name=Settings
+Name[ro]=Setări
+GenericName=System Settings
+GenericName[ro]=Setări de sistem
+Comment=Line account, Wi-Fi, Bluetooth, appearance, sound and more
+Comment[ro]=Cont Line, Wi-Fi, Bluetooth, aspect, sunet și altele
+Exec=lineos-settings
+Icon=preferences-system
+Terminal=false
+Categories=Settings;System;
+Keywords=settings;preferences;wifi;bluetooth;wallpaper;sound;account;setari;fundal;sunet;cont;
+StartupNotify=true
+StartupWMClass=ro.lineinc.Settings
+Actions=account;wifi;about;
+
+[Desktop Action account]
+Name=Line Account
+Name[ro]=Cont Line
+Exec=lineos-settings account
+
+[Desktop Action wifi]
+Name=Wi-Fi
+Exec=lineos-settings wifi
+
+[Desktop Action about]
+Name=About This Computer
+Name[ro]=Despre acest calculator
+Exec=lineos-settings about

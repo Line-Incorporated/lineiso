@@ -65,10 +65,13 @@ def device_label():
     return f"{name} · {host}"[:80]
 
 
-def request(method, path, data=None, token=None):
-    headers = {"Accept": "application/json", "User-Agent": "LineOS-LineAccount/1.0"}
+def request(method, path, data=None, token=None, raw=None, ctype=None):
+    headers = {"Accept": "application/json", "User-Agent": "LineOS-LineAccount/1.1"}
     body = None
-    if data is not None:
+    if raw is not None:
+        body = raw
+        headers["Content-Type"] = ctype or "application/octet-stream"
+    elif data is not None:
         body = json.dumps(data).encode()
         headers["Content-Type"] = "application/json"
     if token:
@@ -124,8 +127,20 @@ def _signed_in(result):
 
 
 def sign_in(email, password):
-    return _signed_in(request("POST", "device/login", {
+    """Signed in, or {"twofa": True, "ticket": ...} when the account has
+    2-step verification: then sign_in_code() with the 6-digit code."""
+    result = request("POST", "device/login", {
         "email": email, "password": password, "label": device_label(), "kind": device_kind(),
+    })
+    if result.get("twofa"):
+        return {"twofa": True, "ticket": result.get("ticket", "")}
+    return _signed_in(result)
+
+
+def sign_in_code(ticket, code):
+    """Second step: the code from the authenticator app, or a backup code."""
+    return _signed_in(request("POST", "device/login/2fa", {
+        "ticket": ticket, "code": code.strip(), "label": device_label(), "kind": device_kind(),
     }))
 
 
@@ -151,14 +166,14 @@ def sign_out():
             pass  # offline: the device stays listed on lineinc.ro until it is signed out there
 
 
-def call(method, path, data=None):
+def call(method, path, data=None, raw=None, ctype=None):
     """An API call as the signed-in user. A 401 means this computer was signed
     out on lineinc.ro (or the password changed): the saved account is removed."""
     account = load()
     if not account:
         raise ApiError("signed_out", 401)
     try:
-        return request(method, path, data, account["token"])
+        return request(method, path, data, account["token"], raw, ctype)
     except ApiError as e:
         if e.status == 401:
             forget()
@@ -209,3 +224,79 @@ def recent_crash_reports(limit=10):
         except (OSError, ValueError):
             continue
     return out
+
+
+# ------------------------------------------------------------------ profile picture
+# The same picture shows on lineinc.ro, Line Community, the staff portal,
+# LineBrowser and here. The LineOS pictures are on this computer already.
+
+PRESETS = ["green", "dark", "light", "fog", "clouds", "hills", "field", "maria", "mihai", "ionel", "cristi"]
+AVATAR_DIRS = ["/usr/share/plasma/avatars", "/usr/share/lineos-lite/avatars"]
+CACHE_DIR = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"), "line-account")
+
+
+def preset_file(name):
+    """The local file of a LineOS picture ("fog" -> .../LineOS Fog.png)."""
+    for d in AVATAR_DIRS:
+        f = os.path.join(d, "LineOS " + name.capitalize() + ".png")
+        if os.path.isfile(f):
+            return f
+    return None
+
+
+def set_avatar_preset(name):
+    r = call("PUT", "me/avatar", {"preset": name})
+    _remember_avatar(r.get("avatar", ""))
+    return r
+
+
+def set_avatar_file(path):
+    with open(path, "rb") as f:
+        data = f.read()
+    if len(data) > 8 * 1024 * 1024:
+        raise ApiError("too_large", 413)
+    ext = os.path.splitext(path)[1].lower()
+    ctype = {".png": "image/png", ".webp": "image/webp", ".gif": "image/gif", ".avif": "image/avif"}.get(ext, "image/jpeg")
+    r = call("PUT", "me/avatar", raw=data, ctype=ctype)
+    _remember_avatar(r.get("avatar", ""))
+    return r
+
+
+def remove_avatar():
+    r = call("PUT", "me/avatar", {"remove": True})
+    _remember_avatar("")
+    return r
+
+
+def _remember_avatar(url):
+    account = load()
+    if account is not None:
+        account["avatar"] = url
+        save(account)
+
+
+def avatar_file(account=None):
+    """A local file with the account picture (LineOS picture or a cached
+    download), or None. Downloads at most once per picture."""
+    account = account or load() or {}
+    url = account.get("avatar") or ""
+    if not url:
+        return None
+    base = url.rsplit("/", 1)[-1]
+    if "/avatars/presets/" in url:
+        f = preset_file(base.rsplit(".", 1)[0])
+        if f:
+            return f
+    os.makedirs(CACHE_DIR, mode=0o700, exist_ok=True)
+    local = os.path.join(CACHE_DIR, "avatar-" + "".join(c for c in base if c.isalnum() or c in "-_."))
+    if not os.path.isfile(local):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "LineOS-LineAccount/1.1"})
+            with urllib.request.urlopen(req, timeout=TIMEOUT) as res:
+                data = res.read(8 * 1024 * 1024)
+            with open(local + ".tmp", "wb") as f:
+                f.write(data)
+            os.replace(local + ".tmp", local)
+        except (urllib.error.URLError, socket.timeout, OSError):
+            return None
+    return local

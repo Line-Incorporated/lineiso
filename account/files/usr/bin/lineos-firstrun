@@ -57,6 +57,11 @@ TEXT = {
         "e.offline": "No connection to lineinc.ro. Check the internet, or set up later.",
         "e.agree": "To create an account, agree to the Terms of Use.",
         "e.fields": "Fill in every field.",
+        "e.wrong_code": "The code is not right. Check the time on this computer and on your phone, then try a new code.",
+        "e.ticket_expired": "That took too long. Sign in again.",
+        "code_title": "2-step verification",
+        "code_sub": "Type the 6-digit code from the authenticator app on your phone, or one of your backup codes.",
+        "code": "Code",
         "e.other": "Something went wrong ({c}). Try again, or set up later.",
         "acct_title": "Sign in with your Line account",
         "acct_sub": "Your devices, settings and Line Inc. support in one place: the same account as on lineinc.ro and in LineBrowser.",
@@ -96,6 +101,11 @@ TEXT = {
         "e.offline": "Nu există conexiune cu lineinc.ro. Verifică internetul sau configurează mai târziu.",
         "e.agree": "Pentru a crea un cont, acceptă Termenii de utilizare.",
         "e.fields": "Completează toate câmpurile.",
+        "e.wrong_code": "Codul nu este corect. Verifică ora pe acest calculator și pe telefon, apoi încearcă un cod nou.",
+        "e.ticket_expired": "A durat prea mult. Conectează-te din nou.",
+        "code_title": "Verificare în doi pași",
+        "code_sub": "Scrie codul de 6 cifre din aplicația de autentificare de pe telefon sau unul dintre codurile de rezervă.",
+        "code": "Cod",
         "e.other": "Ceva n-a mers ({c}). Încearcă din nou sau configurează mai târziu.",
         "acct_title": "Conectează-te cu contul Line",
         "acct_sub": "Dispozitivele, setările și asistența Line Inc. într-un singur loc: același cont ca pe lineinc.ro și în LineBrowser.",
@@ -173,6 +183,7 @@ class FirstRun(SetupWindow):
         self.acct_stack.add_named(self.account_signin(), "signin")
         self.acct_stack.add_named(self.account_create(), "create")
         self.acct_stack.add_named(self.account_done(), "done")
+        self.acct_stack.add_named(self.account_code(), "code")
         c.pack_start(self.acct_stack, False, False, 0)
         c.pack_start(label(self.tx("acct_note"), "ls-small", xalign=0.5), False, False, 4)
         return c
@@ -202,6 +213,43 @@ class FirstRun(SetupWindow):
         btns.pack_end(button(self.tx("later"), "ls-plain", lambda: self.go("ready")), False, False, 0)
         v.pack_start(btns, False, False, 6)
         return v
+
+    def account_code(self):
+        v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        self.heading(v, self.tx("code_title"), self.tx("code_sub"), ACCOUNT_ICON, 64)
+        code = entry()
+        code.set_input_purpose(Gtk.InputPurpose.DIGITS)
+        code.set_max_length(11)
+        err = label("", "ls-err", xalign=0.5)
+        self.code_entry, self.code_err = code, err
+        go = button(self.tx("continue"), "ls-primary", lambda: self.do_code(code, err, go))
+        code.connect("activate", lambda *_: self.do_code(code, err, go))
+        v.pack_start(field(self.tx("code"), code), False, False, 0)
+        v.pack_start(err, False, False, 0)
+        btns = Gtk.Box(spacing=10)
+        btns.pack_start(button(self.tx("back"), "ls-plain", lambda: self.acct_stack.set_visible_child_name("signin")), False, False, 0)
+        btns.pack_end(go, False, False, 0)
+        v.pack_start(btns, False, False, 6)
+        return v
+
+    def do_code(self, code, err, go):
+        if not code.get_text().strip():
+            return err.set_text(self.tx("e.fields"))
+        err.set_text("")
+        self.busy((code, go), True)
+
+        def done(res):
+            self.busy((code, go), False)
+            if isinstance(res, Exception):
+                if getattr(res, "code", "") == "ticket_expired":
+                    self.acct_stack.set_visible_child_name("signin")
+                    return self.si_err.set_text(self.api_error(res))
+                return err.set_text(self.api_error(res))
+            code.set_text("")
+            self.account = res
+            self.show_account()
+
+        in_thread(lambda: la.sign_in_code(self.ticket, code.get_text()), done)
 
     def account_create(self):
         v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
@@ -274,6 +322,12 @@ class FirstRun(SetupWindow):
             if isinstance(res, Exception):
                 return err.set_text(self.api_error(res))
             pw.set_text("")
+            if res.get("ticket") and not res.get("token"):
+                # 2-step verification: the code page, then signed in
+                self.ticket = res["ticket"]
+                self.code_err.set_text("")
+                self.acct_stack.set_visible_child_name("code")
+                return self.code_entry.grab_focus()
             self.account = res
             self.show_account()
 

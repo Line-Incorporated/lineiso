@@ -11,7 +11,7 @@ pkgdesc="Line Account for LineOS: sign in, devices, support"
 arch=('any')
 url="https://lineinc.ro"
 license=('LicenseRef-LineInc')
-depends=('python' 'python-gobject' 'python-cairo' 'gtk3' 'librsvg' 'xdg-utils' 'hicolor-icon-theme')
+depends=('python' 'python-gobject' 'python-cairo' 'gtk3' 'librsvg' 'webp-pixbuf-loader' 'xdg-utils' 'hicolor-icon-theme')
 
 package() {
     cd "$startdir/../../account/files"
