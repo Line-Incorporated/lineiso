@@ -1,0 +1,108 @@
+#!/usr/bin/env python3
+#
+# LineOS - Copyright (c) Line Inc. All rights reserved. - https://lineinc.ro
+#
+# The Line names and icons of the apps that come with LineOS and LineOS Lite
+# (/usr/share/lineos/app-names.tsv). The apps themselves are not changed: for
+# each one that is installed, a copy of its menu entry with the Line name and
+# icon goes to /usr/local/share/applications, which desktops read before
+# /usr/share/applications. The same entry name keeps file associations, pinned
+# launchers and window icons working.
+#
+# Runs after every package update that touches menu entries (pacman hook
+# zz-lineos-app-names.hook, apk trigger of lineos-lite-branding).
+#   lineos-app-names            make or refresh the entries
+#   lineos-app-names --remove   give every app its own name and icon back
+import os
+import re
+import subprocess
+import sys
+
+ROOT = os.environ.get("LINEOS_ROOT", "")
+TABLE = ROOT + "/usr/share/lineos/app-names.tsv"
+SRC = ROOT + "/usr/share/applications"
+DST = ROOT + "/usr/local/share/applications"
+MARK = "X-LineOS-App=true"
+
+
+def ours(path):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return MARK in f.read().splitlines()
+    except (OSError, UnicodeDecodeError):
+        return False
+
+
+def rebrand(text, name, name_ro, icon):
+    """Name and icon of the main section; everything else stays as the app ships it."""
+    out, section, old, keywords = [], None, "", False
+    for line in text.splitlines():
+        m = re.match(r"\[(.+)\]\s*$", line)
+        if m:
+            section = m.group(1)
+        elif section == "Desktop Entry":
+            key = re.split(r"\s*=", line, maxsplit=1)[0]
+            if key == "Name":
+                old = line.split("=", 1)[1].strip()
+            if re.fullmatch(r"(Name|X-GNOME-FullName)(\[.+\])?|Icon", key):
+                continue
+        out.append(line)
+    head = [f"Name={name}", f"Name[ro]={name_ro}", f"Icon={icon}", MARK]
+    i = out.index("[Desktop Entry]") + 1
+    end = next((j for j in range(i, len(out)) if out[j].startswith("[")), len(out))
+    # people who know the app by its own name still find it in the menu search
+    for j in range(i, end):
+        if re.match(r"Keywords(\[.+\])?\s*=", out[j]) and old:
+            out[j] = out[j].rstrip().rstrip(";") + f";{old};"
+            keywords = keywords or out[j].startswith("Keywords=")
+    if old and not keywords:
+        head.append(f"Keywords={old};")
+    return "\n".join(out[:i] + head + out[i:]) + "\n"
+
+
+def main():
+    wanted = {}
+    if "--remove" not in sys.argv[1:]:
+        with open(TABLE, encoding="utf-8") as f:
+            for line in f:
+                if line.strip() and not line.startswith("#"):
+                    entry, name, name_ro, icon = line.rstrip("\n").split("\t")[:4]
+                    wanted[entry + ".desktop"] = (name, name_ro, icon)
+    changed = False
+    for entry, (name, name_ro, icon) in wanted.items():
+        dst = f"{DST}/{entry}"
+        # an entry the administrator put there is theirs
+        if os.path.lexists(dst) and not ours(dst):
+            continue
+        try:
+            with open(f"{SRC}/{entry}", encoding="utf-8") as f:
+                text = rebrand(f.read(), name, name_ro, icon)
+        except (OSError, ValueError):   # not installed, or not a menu entry
+            if os.path.exists(dst):
+                os.remove(dst)
+                changed = True
+            continue
+        if os.path.exists(dst) and open(dst, encoding="utf-8").read() == text:
+            continue
+        os.makedirs(DST, exist_ok=True)
+        with open(dst + ".new", "w", encoding="utf-8") as f:
+            f.write(text)
+        os.chmod(dst + ".new", 0o644)
+        os.replace(dst + ".new", dst)
+        changed = True
+    for entry in os.listdir(DST) if os.path.isdir(DST) else []:
+        if entry.endswith(".desktop") and entry not in wanted and ours(f"{DST}/{entry}"):
+            os.remove(f"{DST}/{entry}")
+            changed = True
+    if changed and not ROOT:
+        for cmd in (["update-desktop-database", "-q", DST],):
+            try:
+                subprocess.run(cmd, check=False, stderr=subprocess.DEVNULL)
+            except FileNotFoundError:
+                pass
+
+
+if __name__ == "__main__":
+    if not ROOT and os.geteuid() != 0:
+        sys.exit("lineos-app-names: run it as root (sudo lineos-app-names)")
+    main()

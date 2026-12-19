@@ -19,6 +19,7 @@ fi
 
 paths=(
     /usr/bin/lineos-branding
+    /usr/bin/lineos-app-names
     /usr/bin/lineos-welcome
     /usr/bin/lineos-update
     /usr/bin/lineos-terminal
@@ -40,6 +41,9 @@ paths=(
     /usr/share/applications/lineos-welcome.desktop
     /usr/share/libalpm/hooks/zz-lineos-branding.hook
     /usr/lib/lineos-release
+    /usr/share/libalpm/hooks/zz-lineos-app-names.hook
+    /usr/share/lineos/app-names.tsv
+    /usr/share/icons/hicolor/scalable/apps/line-*.svg
     /usr/share/lineos/backgrounds
     /usr/share/lineos/fastfetch
     /usr/share/lineos/lineos-icon.png
@@ -57,7 +61,7 @@ paths=(
     /etc/xdg/kdeglobals
     /etc/xdg/fastfetch
     /etc/plasmalogin.conf.d/10-lineos.conf
-    /etc/firefox/policies/policies.json
+    /etc/linebrowser/policies/policies.json
     /etc/skel/.config/fastfetch
     /etc/skel/.config/autostart/lineos-welcome.desktop
     /etc/skel/.config/autostart/welcome.desktop
@@ -74,7 +78,7 @@ for pattern in "${paths[@]}"; do
     done
 done
 
-chmod 755 "$ROOT/usr/bin/lineos-branding" "$ROOT/usr/bin/lineos-welcome" "$ROOT/usr/bin/lineos-update" "$ROOT/usr/bin/lineos-terminal" "$ROOT/usr/bin/lineos-desktop-defaults" 2>/dev/null
+chmod 755 "$ROOT/usr/bin/lineos-branding" "$ROOT/usr/bin/lineos-app-names" "$ROOT/usr/bin/lineos-welcome" "$ROOT/usr/bin/lineos-update" "$ROOT/usr/bin/lineos-terminal" "$ROOT/usr/bin/lineos-desktop-defaults" 2>/dev/null
 chroot "$ROOT" /usr/bin/lineos-branding || log "WARNING: lineos-branding failed in target"
 log "LineOS branding copied to $ROOT"
 exit 0

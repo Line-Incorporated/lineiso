@@ -449,17 +449,14 @@ def apply_consoles(policy):
         remove(path)
 
 
-# ---- web filter: family DNS and safer Firefox -----------------------------------
+# ---- web filter: family DNS and a safer browser ----------------------------------
 FAMILY_DNS = ["185.228.168.168", "185.228.169.168"]   # CleanBrowsing Family: SafeSearch, adult content blocked
 FAMILY_DNS6 = ["2a0d:2a00:1::", "2a0d:2a00:2::"]
 
 
-def firefox_policy_files():
-    out = []
-    for p in ("/etc/firefox/policies/policies.json", "/usr/lib/firefox/distribution/policies.json"):
-        if os.path.exists(p) or os.path.isdir(os.path.dirname(p)):
-            out.append(p)
-    return out[:1] or ["/etc/firefox/policies/policies.json"]
+def browser_policy_files():
+    """Line Browser always; Firefox too, when somebody installed it (or may later)."""
+    return ["/etc/linebrowser/policies/policies.json", "/etc/firefox/policies/policies.json"]
 
 
 def apply_web(policy):
@@ -485,7 +482,7 @@ def apply_web(policy):
         ours["ExtensionSettings"] = {"*": {"installation_mode": "blocked",
                                            "blocked_install_message": "Your administrator does not allow add-ons on this computer."}}
     old_keys = set(load_json(STATE_FF, []))
-    for path in firefox_policy_files():
+    for path in browser_policy_files():
         data = load_json(path, {"policies": {}})
         pol = data.setdefault("policies", {})
         for k in old_keys - set(ours):

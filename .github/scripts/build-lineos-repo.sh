@@ -41,7 +41,7 @@ echo "==> LineOS package version: $LINEOS_PKGVER"
 
 repo="$OUT/x86_64"
 mkdir -p "$repo"
-for p in lineos-keyring lineos-branding lineos-crash lineos-account lineos-settings lineos-welcome; do
+for p in lineos-keyring lineos-branding lineos-crash lineos-account lineos-settings lineos-welcome linebrowser; do
     echo "==> building $p"
     sudo -u builder env LINEOS_PKGVER="$LINEOS_PKGVER" PKGDEST="$work/out" \
         bash -c "cd '$work/pkgbuilds/$p' && makepkg -d -f --noconfirm"
@@ -76,6 +76,9 @@ pacman -U --noconfirm --needed "$repo/"*.pkg.tar.zst >/tmp/lineos-install-test.l
     || { tail -30 /tmp/lineos-install-test.log; echo "ERROR: the LineOS packages do not install" >&2; exit 1; }
 python -m py_compile /usr/bin/line-crash /usr/bin/line-crash-screen /usr/lib/line-crash/linecrash.py \
     || { echo "ERROR: line-crash is broken" >&2; exit 1; }
+python -m py_compile /usr/bin/lineos-app-names && /usr/bin/lineos-app-names \
+    || { echo "ERROR: lineos-app-names is broken" >&2; exit 1; }
+[[ "$(linebrowser --version 2>/dev/null)" == *LineBrowser* ]] || { echo "ERROR: Line Browser does not start" >&2; exit 1; }
 python -m py_compile /usr/bin/line-account /usr/lib/line-account/lineaccount.py \
         /usr/bin/lineos-firstrun /usr/lib/line-account/setupui.py \
     || { echo "ERROR: line-account is broken" >&2; exit 1; }

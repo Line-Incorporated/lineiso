@@ -11,7 +11,7 @@ pkgdesc="LineOS Settings: Line account and everyday settings in one window"
 arch=('any')
 url="https://lineinc.ro"
 license=('LicenseRef-LineInc')
-depends=('python' 'python-gobject' 'gtk3' 'lineos-account' 'networkmanager' 'libpulse' 'xdg-utils')
+depends=('python' 'python-gobject' 'gtk3' 'lineos-branding' 'lineos-account' 'networkmanager' 'libpulse' 'xdg-utils')
 optdepends=('bluez-utils: Bluetooth page' 'pciutils: graphics card in About')
 
 package() {

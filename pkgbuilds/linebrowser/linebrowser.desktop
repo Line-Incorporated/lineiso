@@ -1,0 +1,25 @@
+[Desktop Entry]
+Version=1.0
+Name=Line Browser
+GenericName=Web Browser
+GenericName[ro]=Browser web
+Comment=Browse the web privately
+Comment[ro]=Navighează pe internet în mod privat
+Exec=linebrowser %u
+Icon=linebrowser
+Terminal=false
+Type=Application
+StartupWMClass=linebrowser
+MimeType=text/html;text/xml;application/xhtml+xml;x-scheme-handler/http;x-scheme-handler/https;application/pdf;
+Categories=Network;WebBrowser;
+Actions=new-window;new-private-window;
+
+[Desktop Action new-window]
+Name=New Window
+Name[ro]=Fereastră nouă
+Exec=linebrowser --new-window %u
+
+[Desktop Action new-private-window]
+Name=New Private Window
+Name[ro]=Fereastră privată nouă
+Exec=linebrowser --private-window %u

@@ -3,5 +3,5 @@
 #
 # Syntax: simple "KEY=VAL" pairs on separate lines
 #
-BROWSER=firefox
+BROWSER=linebrowser
 EDITOR=nano

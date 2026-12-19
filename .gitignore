@@ -5,6 +5,8 @@ pkgbuilds/*/src/
 pkgbuilds/*/pkg/
 pkgbuilds/*/*.tar.gz
 pkgbuilds/*/*.tar.bz2
+pkgbuilds/*/*.tar.xz
+__pycache__/
 pkgbuilds/*/*.pkg.tar.zst
 airootfs/root/packages/*.pkg.tar.zst
 

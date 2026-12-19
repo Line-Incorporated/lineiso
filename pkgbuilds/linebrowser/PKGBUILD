@@ -1,0 +1,48 @@
+# LineOS - Copyright (c) Line Inc. All rights reserved. - https://lineinc.ro
+#
+# Line Browser, the web browser of LineOS: the official Linux release from
+# GitHub (line-inc/linebrowser), as a package, so "lineos-update" updates it
+# with everything else. For a new Line Browser: change pkgver and the checksum
+# (SHA256SUMS of the release).
+
+pkgname=linebrowser
+pkgver=1.0.4
+pkgrel=1
+pkgdesc="Line Browser: a private web browser by Line Inc., built on Mozilla Gecko"
+arch=('x86_64')
+url="https://lineinc.ro/downloads.html"
+license=('MPL-2.0')
+depends=('gtk3' 'libxt' 'nss' 'alsa-lib' 'dbus-glib' 'ttf-font')
+optdepends=('libpulse: sound' 'ffmpeg: more video formats' 'hunspell: spell checking')
+provides=('linebrowser-bin')
+conflicts=('linebrowser-bin')
+options=('!strip' '!debug')
+source=("https://github.com/line-inc/linebrowser/releases/download/v$pkgver/linebrowser-$pkgver-linux-x86_64.tar.xz"
+        'linebrowser.desktop')
+sha256sums=('6b89bdc2c1630e838738e113629df627cbb81348cf0e9e45def3b83cc51ddfd7'
+            'SKIP')
+
+package() {
+    local app="$pkgdir/usr/lib/linebrowser" s f
+    install -d "$pkgdir/usr/lib" "$pkgdir/usr/bin"
+    cp -a --no-preserve=ownership "$srcdir/linebrowser" "$app"
+    # pacman updates it, not the browser itself
+    install -Dm644 /dev/stdin "$app/distribution/policies.json" <<'JSON'
+{ "policies": { "DisableAppUpdate": true } }
+JSON
+    # the spelling dictionaries of the system
+    install -Dm644 /dev/stdin "$app/browser/defaults/preferences/lineos.js" <<'JS'
+// LineOS: system language and dictionaries
+pref("intl.locale.requested", "");
+pref("spellchecker.dictionary_path", "/usr/share/hunspell");
+pref("browser.shell.checkDefaultBrowser", false);
+JS
+    ln -s ../lib/linebrowser/linebrowser "$pkgdir/usr/bin/linebrowser"
+    install -Dm644 "$srcdir/linebrowser.desktop" "$pkgdir/usr/share/applications/linebrowser.desktop"
+    for s in 16 32 48 64 128; do
+        f="$app/browser/chrome/icons/default/default$s.png"
+        [ -f "$f" ] && install -Dm644 "$f" "$pkgdir/usr/share/icons/hicolor/${s}x${s}/apps/linebrowser.png"
+    done
+    find "$app" -type d -exec chmod 755 {} +
+    find "$app" -type f -exec chmod u+rw,go+r,go-w {} +
+}

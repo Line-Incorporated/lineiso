@@ -1,11 +1,11 @@
 {
   "policies": {
+    "DisableAppUpdate": true,
     "Homepage": {
       "URL": "https://lineinc.ro",
       "Locked": false,
       "StartPage": "homepage"
     },
-    "OverrideFirstRunPage": "https://lineinc.ro",
     "DisplayBookmarksToolbar": "newtab",
     "Bookmarks": [
       {

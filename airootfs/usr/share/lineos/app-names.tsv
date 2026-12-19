@@ -1,0 +1,31 @@
+# Menu entry	Name	Name (ro)	Icon	Made from - read by lineos-app-names
+org.kde.dolphin	Line Files	Line Fișiere	line-files	Dolphin (KDE)
+org.kde.konsole	Line Terminal	Line Terminal	line-terminal	Konsole (KDE)
+org.kde.kate	Line Editor	Line Editor	line-editor	Kate (KDE)
+org.kde.kwrite	Line Notepad	Line Notițe	line-notepad	KWrite (KDE)
+org.kde.gwenview	Line Photos	Line Poze	line-photos	Gwenview (KDE)
+org.kde.okular	Line Reader	Line Documente	line-reader	Okular (KDE)
+org.kde.ark	Line Archive	Line Arhive	line-archive	Ark (KDE)
+org.kde.spectacle	Line Screenshot	Line Captură	line-screenshot	Spectacle (KDE)
+org.kde.kcalc	Line Calculator	Line Calculator	line-calculator	KCalc (KDE)
+org.kde.haruna	Line Player	Line Player	line-player	Haruna (KDE)
+org.kde.plasma-systemmonitor	Line Monitor	Line Monitor	line-monitor	Plasma System Monitor (KDE)
+org.kde.kinfocenter	Line System Info	Line Informații sistem	line-sysinfo	Info Center (KDE)
+org.kde.partitionmanager	Line Disks	Line Discuri	line-disks	KDE Partition Manager
+org.kde.kmenuedit	Line Menu Editor	Line Editor de meniu	line-menu-editor	Menu Editor (KDE)
+org.kde.plasma.emojier	Line Emoji	Line Emoji	line-emoji	Emoji Selector (KDE)
+systemsettings	Advanced Settings	Setări avansate	line-settings-advanced	System Settings (KDE)
+kdesystemsettings	Advanced Settings	Setări avansate	line-settings-advanced	System Settings (KDE)
+reflector-simple	Line Mirrors	Line Servere	line-mirrors	Reflector Simple (EndeavourOS)
+eos-update	Line System Update	Line Actualizare sistem	line-update	eos-update (EndeavourOS)
+eos-log-tool	Line Log Tool	Line Jurnale	line-logs	EOS Log Tool (EndeavourOS)
+calamares	Install LineOS	Instalează LineOS	line-install	Calamares
+thunar	Line Files	Line Fișiere	line-files	Thunar (Xfce)
+xfce4-terminal	Line Terminal	Line Terminal	line-terminal	Xfce Terminal
+org.xfce.mousepad	Line Editor	Line Editor	line-editor	Mousepad (Xfce)
+org.xfce.ristretto	Line Photos	Line Poze	line-photos	Ristretto (Xfce)
+xarchiver	Line Archive	Line Arhive	line-archive	Xarchiver
+xfce4-screenshooter	Line Screenshot	Line Captură	line-screenshot	Screenshooter (Xfce)
+xfce4-taskmanager	Line Monitor	Line Monitor	line-monitor	Task Manager (Xfce)
+xfce-settings-manager	Advanced Settings	Setări avansate	line-settings-advanced	Settings Manager (Xfce)
+xfce4-appfinder	Line App Finder	Line Căutare aplicații	line-app-finder	Application Finder (Xfce)

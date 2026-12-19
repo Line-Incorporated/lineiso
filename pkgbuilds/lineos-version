@@ -4,4 +4,5 @@
 # reaches users as an update. Needs the full git history.
 cd "$(dirname "$0")/.." || exit 1
 n=$(git rev-list --count HEAD -- airootfs pkgbuilds 2>/dev/null) || n=0
-echo "1.0.r${n:-0}"
+# +6: early commits were squashed, the number must never go down
+echo "1.0.r$((${n:-0} + 6))"

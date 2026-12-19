@@ -51,7 +51,7 @@ RESTRICTIONS = [
     ("block_network_settings", "Lock the network settings", "Wi-Fi and network setup stay as the administrator set them."),
     ("web_filter", "Family web filter",
      "Adult websites are blocked and SafeSearch is forced (CleanBrowsing Family DNS), private browsing is off."),
-    ("browser_devtools_off", "Turn off the browser developer tools", "Also blocks about:config in Firefox."),
+    ("browser_devtools_off", "Turn off the browser developer tools", "Also blocks about:config in Line Browser."),
     ("disable_consoles", "Turn off the text consoles",
      "Ctrl+Alt+F2...F6 no longer open a text login."),
     ("boot_password", "Protect the boot menu with a password",
@@ -210,7 +210,7 @@ class Panel(Gtk.Window):
     def __init__(self, setup=False):
         super().__init__(title=TITLE)
         self.set_default_size(860, 640)
-        self.set_icon_name("lineos")   # an icon LineOS (Lite) ships
+        self.set_icon_name("line-education")   # an icon LineOS (Lite) ships
         self.policy = E.load_policy()
         self.setup_mode = setup
 

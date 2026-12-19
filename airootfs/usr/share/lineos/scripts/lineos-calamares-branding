@@ -170,7 +170,20 @@ if [[ -f "$M/netinstall.yaml" ]]; then
     sed -i -e '/^\s*- \(endeavouros-branding\|eos-apps-info\|eos-log-tool\|eos-quickstart\)\s*$/d' \
            -e 's/^\(\s*- \)welcome\s*$/\1fastfetch\n\1plymouth\n\1yad/' \
            -e 's/EndeavourOS/LineOS/g' "$M/netinstall.yaml"
+    # the browser of LineOS is Line Browser (from [lineos]), not Firefox
+    python3 - "$M/netinstall.yaml" << 'PY'
+import re, sys
+path = sys.argv[1]
+text = open(path).read()
+text, n = re.subn(r'^- name: "Firefox and language package"\n  description: "[^"]*"\n((?:  .*\n)*?  packages:\n)    - firefox\n    - firefox-i18n-\$LOCALE\n',
+                  r'- name: "Line Browser"\n  description: "The web browser of LineOS, by Line Inc."\n\1    - linebrowser\n', text, flags=re.M)
+if n != 1 or re.search(r"^\s*- firefox", text, flags=re.M):
+    sys.exit("netinstall.yaml: the Firefox group was not recognised, Line Browser not added")
+open(path, "w").write(text)
+print("netinstall.yaml: Line Browser instead of Firefox")
+PY
 fi
+[[ -f "$C/files/environment" ]] && sed -i 's/^BROWSER=.*/BROWSER=linebrowser/' "$C/files/environment"
 [[ -f "$M/shellprocess_copyfiles.conf" ]] && sed -i 's/endeavour-install\.log/lineos-install.log/g' "$M/shellprocess_copyfiles.conf"
 
 # ---- 5. installed GRUB: LineOS background + Plymouth boot animation -------

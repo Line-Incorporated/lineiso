@@ -867,7 +867,7 @@ class SettingsWindow(Gtk.ApplicationWindow):
     def __init__(self, app, start=None):
         super().__init__(application=app, title=t("title"))
         self.set_default_size(980, 700)
-        self.set_icon_name("preferences-system")
+        self.set_icon_name("line-settings")
         hb = Gtk.HeaderBar(title=t("title"), show_close_button=True)
         self.set_titlebar(hb)
 

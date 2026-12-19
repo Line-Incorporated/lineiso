@@ -41,6 +41,13 @@ for p in lineos-keyring lineos-branding lineos-crash lineos-account lineos-setti
         || { echo "ERROR: building $p failed" >&2; exit 1; }
 done
 
+# Line Browser, the web browser of LineOS (official release from GitHub)
+if [ -z "$(ls airootfs/root/packages/linebrowser-*.pkg.tar.zst 2>/dev/null)" ]; then
+    ( cd pkgbuilds/linebrowser && makepkg -d -f --noconfirm ) \
+        && cp pkgbuilds/linebrowser/linebrowser-*.pkg.tar.zst airootfs/root/packages/ \
+        || { echo "ERROR: building linebrowser failed" >&2; exit 1; }
+fi
+
 # Veyon (classroom, LineOS Education Edition): not in Arch; built from
 # pkgbuilds/veyon unless a prebuilt package is in airootfs/root/packages/.
 # On the ISO so that offline installs of the Education Edition have it; the

@@ -151,7 +151,7 @@ if compgen -G "/root/packages/*.pkg.tar.zst" >/dev/null; then
     # --overwrite: the lineos-* packages take ownership of their files, which
     # mkarchiso already copied from airootfs/ (identical content)
     pacman -U --noconfirm --needed --overwrite '*' -- "/root/packages/"*".pkg.tar.zst"
-    pacman -Q lineos-branding lineos-crash lineos-account lineos-settings lineos-welcome lineos-setup lineos-edu veyon
+    pacman -Q linebrowser lineos-branding lineos-crash lineos-account lineos-settings lineos-welcome lineos-setup lineos-edu veyon
 else
     echo "--> no local packages to install"
 fi
@@ -159,6 +159,8 @@ rm -rf "/root/packages/"
 
 echo "---> apply LineOS os-release / lsb-release / issue (after all package installs) --->"
 /usr/bin/lineos-branding
+echo "---> Line names and icons of the LineOS apps --->"
+/usr/bin/lineos-app-names
 cat "/etc/os-release"
 
 echo "---> Enable systemd services in case needed --->"
@@ -209,7 +211,7 @@ pacman -Sw --noconfirm --cachedir "/usr/share/packages" grub eos-dracut kernel-i
 
 echo "---> create package versions file --->"
 pacman -Qs | grep "/calamares " | cut -c7- > iso_package_versions
-pacman -Qs | grep "/firefox " | cut -c7- >> iso_package_versions
+pacman -Qs | grep "/linebrowser " | cut -c7- >> iso_package_versions
 pacman -Qs | grep "/linux " | cut -c7- >> iso_package_versions
 pacman -Qs | grep "/mesa " | cut -c7- >> iso_package_versions
 pacman -Qs | grep "/xorg-server " | cut -c7- >> iso_package_versions

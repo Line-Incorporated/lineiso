@@ -1,0 +1,15 @@
+# LineOS - Line Inc. (https://lineinc.ro)
+# Line names and icons of the apps that come with LineOS: again after every
+# update that brings or removes a menu entry.
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Operation = Remove
+Type = Path
+Target = usr/share/applications/*.desktop
+Target = usr/share/lineos/app-names.tsv
+
+[Action]
+Description = Applying the Line names and icons of the LineOS apps...
+When = PostTransaction
+Exec = /usr/bin/lineos-app-names

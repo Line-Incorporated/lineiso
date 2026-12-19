@@ -160,11 +160,15 @@ This repository builds the LineOS installer ISO and the LineOS packages.
 
 
 ### 📦 Apps Out of the Box
-- **Web**: Firefox
-- **Files & Archives**: Dolphin, Ark
-- **Media**: Haruna video player, Gwenview image viewer, Spectacle screenshots
-- **Documents**: Okular, Kate, KCalc
-- **System**: Konsole, System Monitor, Partition Manager, Plasma Disks, Info Center
+The apps that come with LineOS have Line names and icons. They are the unchanged apps of KDE
+and other projects (the original name is in brackets) and the menu search finds both names.
+`sudo lineos-app-names --remove` gives the original names back until the next update.
+
+- **Web**: Line Browser
+- **Files & Archives**: Line Files (Dolphin), Line Archive (Ark)
+- **Media**: Line Player (Haruna), Line Photos (Gwenview), Line Screenshot (Spectacle)
+- **Documents**: Line Reader (Okular), Line Editor (Kate), Line Notepad (KWrite), Line Calculator (KCalc)
+- **System**: Settings, Line Terminal (Konsole), Line Monitor (Plasma System Monitor), Line Disks (KDE Partition Manager), Line System Info (Info Center), Plasma Disks
 - **Connectivity**: KDE Connect, Bluetooth, printing, NetworkManager with OpenVPN and OpenConnect VPNs
 - **Security**: firewalld with a tray applet
 
@@ -290,7 +294,7 @@ A template only fills in the panel: change anything you want, then press **Save 
 | Block installing software and add-ons | no app installs, no Flatpaks, no browser add-ons, no administrator tools |
 | Lock the network settings | Wi-Fi and network setup stay as the administrator set them |
 | Family web filter | adult websites blocked and SafeSearch forced (CleanBrowsing Family DNS); private browsing off, so the filter cannot be bypassed with DNS over HTTPS |
-| Turn off the browser developer tools | also blocks `about:config` in Firefox |
+| Turn off the browser developer tools | also blocks `about:config` in Line Browser |
 | Turn off the text consoles | Ctrl+Alt+F2...F6 no longer open a text login |
 | Protect the boot menu with a password | LineOS starts normally; changing boot options needs the boot password (user `lineosadmin`) |
 
