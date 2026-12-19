@@ -1,0 +1,24 @@
+# LineOS - Copyright (c) Line Inc. All rights reserved. - https://lineinc.ro
+#
+# Settings: one Mac-like window with the Line account first, then Wi-Fi,
+# Bluetooth, appearance, wallpaper, sound, date and time, updates, help and
+# About. "More Settings…" opens the full Plasma page. Same files as LineOS Lite.
+
+pkgname=lineos-settings
+pkgver=${LINEOS_PKGVER:-1.0}
+pkgrel=1
+pkgdesc="LineOS Settings: Line account and everyday settings in one window"
+arch=('any')
+url="https://lineinc.ro"
+license=('LicenseRef-LineInc')
+depends=('python' 'python-gobject' 'gtk3' 'lineos-account' 'networkmanager' 'libpulse' 'xdg-utils')
+optdepends=('bluez-utils: Bluetooth page' 'pciutils: graphics card in About')
+
+package() {
+    cd "$startdir/../../settings/files"
+    find . -type f ! -name '*.pyc' | while read -r f; do
+        mode=644
+        [[ -x $f ]] && mode=755
+        install -Dm$mode "$f" "$pkgdir/${f#./}"
+    done
+}

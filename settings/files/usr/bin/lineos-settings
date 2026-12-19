@@ -1,0 +1,11 @@
+#!/usr/bin/env python3
+# LineOS - Copyright (c) Line Inc. All rights reserved. - https://lineinc.ro
+#
+# Settings for LineOS and LineOS Lite: the Line account and the everyday
+# settings in one window.   lineos-settings [account|wifi|bt|appearance|...]
+import sys
+
+sys.path.insert(0, "/usr/lib/lineos-settings")
+import settings  # noqa: E402
+
+sys.exit(settings.main())

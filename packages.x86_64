@@ -282,3 +282,4 @@ yay
 # pkgbuilds/calamares and the ISO installs it from airootfs/root/packages/
 ckbcomp
 
+webp-pixbuf-loader

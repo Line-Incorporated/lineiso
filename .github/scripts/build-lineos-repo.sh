@@ -41,7 +41,7 @@ echo "==> LineOS package version: $LINEOS_PKGVER"
 
 repo="$OUT/x86_64"
 mkdir -p "$repo"
-for p in lineos-keyring lineos-branding lineos-crash lineos-account lineos-welcome; do
+for p in lineos-keyring lineos-branding lineos-crash lineos-account lineos-settings lineos-welcome; do
     echo "==> building $p"
     sudo -u builder env LINEOS_PKGVER="$LINEOS_PKGVER" PKGDEST="$work/out" \
         bash -c "cd '$work/pkgbuilds/$p' && makepkg -d -f --noconfirm"
