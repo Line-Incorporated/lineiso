@@ -85,6 +85,11 @@ TEXT = {
         "skip_all": "Skip and go to the desktop",
         "net_sub": "For updates, the web and your Line account. You can also do this later.",
         "signed_sub": "You are signed in on this computer. You can manage the account any time in Line Account.",
+        "staff_hi": "Hi, {n}!",
+        "staff_team": "Line Inc. staff",
+        "staff_sub": "Good to have you on {p}. Your account is verified as part of the Line Inc. team.",
+        "staff_ready": "Ready, {n}. Thank you for building {p} with us.",
+        "staff_tip": "Found a bug? Open Line Account and choose “Report a Problem”.",
         "ready": "You are all set",
         "ready_sub": "{p} is ready to use.",
         "tip_update": "Updates: open {p} Welcome and choose “Update {p}”.",
@@ -129,6 +134,11 @@ TEXT = {
         "skip_all": "Sari peste și mergi la desktop",
         "net_sub": "Pentru actualizări, internet și contul tău Line. Poți face asta și mai târziu.",
         "signed_sub": "Ești conectat pe acest calculator. Poți gestiona contul oricând în Cont Line.",
+        "staff_hi": "Salutare, {n}!",
+        "staff_team": "Echipa Line Inc.",
+        "staff_sub": "Ne bucurăm că folosești {p}. Contul tău este verificat ca membru al echipei Line Inc.",
+        "staff_ready": "Gata, {n}. Mulțumim că faci {p} împreună cu noi.",
+        "staff_tip": "Ai găsit o problemă? Deschide Cont Line și alege „Raportează o problemă”.",
         "ready": "Totul e gata",
         "ready_sub": "Poți folosi {p}.",
         "tip_update": "Actualizări: deschide {p} Welcome și alege „Update {p}”.",
@@ -284,11 +294,27 @@ class FirstRun(SetupWindow):
         av.pack_start(self.avatar, True, True, 0)
         av.set_size_request(80, 80)
         v.pack_start(av, False, False, 0)
+        # Line Inc. staff get Dash, the green check and their role instead of the letter
+        self.letter = av
+        self.avatar.show()
+        av.set_no_show_all(True)
+        self.staff_pic = mascot("happy", 170)
+        self.staff_pic.set_no_show_all(True)
+        v.pack_start(self.staff_pic, False, False, 0)
         self.signed_title = label("", "ls-title", xalign=0.5)
         self.signed_email = label("", "ls-sub", xalign=0.5)
-        v.pack_start(self.signed_title, False, False, 0)
+        row = Gtk.Box(spacing=10, halign=Gtk.Align.CENTER)
+        row.pack_start(self.signed_title, False, False, 0)
+        self.staff_check = Gtk.Image()
+        self.staff_check.set_no_show_all(True)
+        row.pack_start(self.staff_check, False, False, 0)
+        v.pack_start(row, False, False, 0)
+        self.staff_role = label("", "ls-ok", xalign=0.5)
+        self.staff_role.set_no_show_all(True)
+        v.pack_start(self.staff_role, False, False, 0)
         v.pack_start(self.signed_email, False, False, 0)
-        v.pack_start(label(self.tx("signed_sub"), "ls-small", xalign=0.5), False, False, 4)
+        self.signed_sub = label(self.tx("signed_sub"), "ls-small", xalign=0.5)
+        v.pack_start(self.signed_sub, False, False, 4)
         btns = Gtk.Box(spacing=10)
         btns.pack_start(button(self.tx("other"), "ls-link", self.sign_out), False, False, 0)
         btns.pack_end(button(self.tx("continue"), "ls-primary", lambda: self.go("ready")), False, False, 0)
@@ -300,10 +326,28 @@ class FirstRun(SetupWindow):
         if a:
             name = a.get("name") or a.get("email", "")
             self.avatar.set_text((name[:1] or "L").upper())
-            self.signed_title.set_text(self.tx("signed_as", n=name))
+            staff = bool(a.get("staff"))
+            first = name.split("@")[0].split()[0]
+            self.signed_title.set_text(self.tx("staff_hi", n=first) if staff else self.tx("signed_as", n=name))
+            self.signed_sub.set_text(self.tx("staff_sub") if staff else self.tx("signed_sub"))
+            if staff:
+                try:
+                    from accountui import staff_mark
+                    self.staff_check.set_from_pixbuf(staff_mark(26))
+                except Exception:  # noqa: BLE001 - the greeting matters more than the drawing
+                    pass
+                role = a.get("staff_title") or ""
+                self.staff_role.set_text(" · ".join(x for x in (self.tx("staff_team"), role) if x))
+            for w in (self.staff_pic, self.staff_check, self.staff_role):
+                w.set_visible(staff)
+            self.letter.set_visible(not staff)
+            self.ready_sub.set_text(self.tx("staff_ready", n=first) if staff else self.tx("ready_sub"))
+            self.ready_tip.set_text(self.tx("staff_tip") if staff else self.tx("tip_account"))
             self.signed_email.set_text(a.get("email", ""))
             self.acct_stack.set_visible_child_name("done")
         elif self.acct_stack.get_visible_child_name() == "done":
+            self.ready_sub.set_text(self.tx("ready_sub"))
+            self.ready_tip.set_text(self.tx("tip_account"))
             self.acct_stack.set_visible_child_name("signin")
 
     def api_error(self, e):
@@ -369,9 +413,12 @@ class FirstRun(SetupWindow):
     def page_ready(self):
         c = self.card(560)
         c.pack_start(mascot("happy", 210), False, False, 0)
-        self.heading(c, self.tx("ready"), self.tx("ready_sub"))
-        for tip in ("tip_update", "tip_account"):
-            c.pack_start(label(self.tx(tip), "ls-small", xalign=0.5), False, False, 0)
+        self.heading(c, self.tx("ready"))
+        self.ready_sub = label(self.tx("ready_sub"), "ls-sub", xalign=0.5)
+        c.pack_start(self.ready_sub, False, False, 0)
+        c.pack_start(label(self.tx("tip_update"), "ls-small", xalign=0.5), False, False, 0)
+        self.ready_tip = label(self.tx("tip_account"), "ls-small", xalign=0.5)
+        c.pack_start(self.ready_tip, False, False, 0)
         go = button(self.tx("start"), "ls-primary", Gtk.main_quit)
         go.set_halign(Gtk.Align.CENTER)
         c.pack_start(go, False, False, 10)

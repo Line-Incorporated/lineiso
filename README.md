@@ -120,7 +120,7 @@ This repository builds the LineOS installer ISO and the LineOS packages.
 **Graphics drivers**:
 - **Intel and AMD**: Mesa with Vulkan, plus Intel media drivers for hardware video decoding.
 - **NVIDIA**: the open kernel driver `nvidia-open` for GTX 16 / RTX 20 series and newer. Older cards use Nouveau.
-- **Virtual machines**: works in VirtualBox, VMware and QEMU/KVM (SPICE), with guest tools included.
+- **Virtual machines**: works in VirtualBox, VMware and QEMU/KVM (SPICE), with guest tools included. In VirtualBox choose *Arch Linux (64-bit)*, 4 GB of memory, VMSVGA graphics with 128 MB, and EFI without Secure Boot or BIOS.
 
 ---
 

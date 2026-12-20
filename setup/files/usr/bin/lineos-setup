@@ -200,8 +200,8 @@ class Setup(SetupWindow):
         c.pack_start(label(self.tx("how_sub"), "ls-sub"), False, False, 2)
         self.ch_online = self.choice(self.tx("online"), self.tx("online_d"), "network-wired")
         self.ch_offline = self.choice(self.tx("offline"), self.tx("offline_d"), "media-removable")
-        self.ch_online.connect("clicked", lambda *_: self.set_mode("online"))
-        self.ch_offline.connect("clicked", lambda *_: self.set_mode("offline"))
+        self.ch_online.connect("clicked", lambda *_: self.choose_mode("online"))
+        self.ch_offline.connect("clicked", lambda *_: self.choose_mode("offline"))
         c.pack_start(self.ch_online, False, False, 0)
         c.pack_start(self.ch_offline, False, False, 0)
         self.start_err = label("", "ls-err")
@@ -214,6 +214,10 @@ class Setup(SetupWindow):
         c.pack_start(btns, False, False, 8)
         self.set_mode(self.mode)
         return c
+
+    def choose_mode(self, mode):
+        self.asked = True       # chosen by the user: the network does not change it
+        self.set_mode(mode)
 
     def set_mode(self, mode):
         self.mode = mode

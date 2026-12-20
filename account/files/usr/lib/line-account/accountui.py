@@ -44,10 +44,13 @@ T = {
     "k.device": ("LineBrowser", "LineBrowser"),
     "k.lineos": ("LineOS computer", "Calculator LineOS"),
     "k.lineos-lite": ("LineOS Lite computer", "Calculator LineOS Lite"),
+    "k.community": ("Line Community", "Line Community"),
+    "k.dashboard": ("Line Inc. dashboard", "Dashboard Line Inc."),
     "used": ("last used {w}", "folosit {w}"),
     "now": ("just now", "chiar acum"),
     "min": ("{n} min ago", "acum {n} min"),
     "hours": ("{n} h ago", "acum {n} h"),
+    "day": ("yesterday", "ieri"),
     "days": ("{n} days ago", "acum {n} zile"),
     "out": ("Sign Out", "Deconectează"),
     "out.q": ("Sign out {label}?", "Deconectezi {label}?"),
@@ -101,6 +104,7 @@ T = {
     "sec": ("Security", "Securitate"),
     "pic": ("Change Picture…", "Schimbă poza…"),
     "staff": ("Line Inc. staff", "Echipa Line Inc."),
+    "staff.p": ("This account belongs to a verified member of the Line Inc. team.", "Contul aparține unui membru verificat al echipei Line Inc."),
     "pic.h": ("Profile picture", "Poza de profil"),
     "pic.p": ("Shown on lineinc.ro, Line Community, LineBrowser and every LineOS computer you sign in to.",
               "Apare pe lineinc.ro, pe Line Community, în LineBrowser și pe fiecare calculator LineOS în care te conectezi."),
@@ -142,6 +146,8 @@ def ago(ts):
         return t("min", n=int(s // 60))
     if s < 86400:
         return t("hours", n=int(s // 3600))
+    if s < 2 * 86400:
+        return t("day")
     if s < 30 * 86400:
         return t("days", n=int(s // 86400))
     return time.strftime("%d.%m.%Y", time.localtime(ts))
@@ -160,7 +166,7 @@ def background(work, done):
 
 CSS = b"""
 .la-title { font-size: 20pt; font-weight: 800; }
-.la-staff { font-weight: 700; color: #1a8f3a; }
+.la-staff { font-weight: 700; color: #04120a; background: #39c653; border-radius: 999px; padding: 2px 10px; }
 .la-sub { opacity: .72; }
 .la-small { font-size: 9pt; opacity: .7; }
 .la-error { color: #e05252; }
@@ -488,8 +494,15 @@ class AccountView(Gtk.Box):
         self.head_pic.pack_start(pic, False, False, 0)
         head.pack_start(self.head_pic, False, False, 0)
         who = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2, valign=Gtk.Align.CENTER)
-        who.pack_start(label(a.get("name") or a.get("email", ""), "la-title"), False, False, 0)
+        name = Gtk.Box(spacing=8)
+        name.pack_start(label(a.get("name") or a.get("email", ""), "la-title"), False, False, 0)
+        self.staff_check = Gtk.Image.new_from_pixbuf(staff_mark(24))
+        self.staff_check.set_tooltip_text(t("staff.p"))
+        self.staff_check.set_no_show_all(True)
+        name.pack_start(self.staff_check, False, False, 0)
+        who.pack_start(name, False, False, 0)
         self.staff_row = Gtk.Box(spacing=6)
+        self.staff_row.set_no_show_all(True)
         who.pack_start(self.staff_row, False, False, 0)
         self.fill_staff(a)
         who.pack_start(label(a.get("email", ""), "la-sub"), False, False, 0)
@@ -599,29 +612,33 @@ class AccountView(Gtk.Box):
         (given when a staff member links their Line account in dashboard.lineinc.ro)."""
         for c in self.staff_row.get_children():
             self.staff_row.remove(c)
-        if not (a or {}).get("staff"):
-            self.staff_row.hide()
+        staff = bool((a or {}).get("staff"))
+        self.staff_check.set_visible(staff)
+        self.staff_row.set_visible(staff)
+        if not staff:
             return
-        self.staff_row.pack_start(Gtk.Image.new_from_pixbuf(staff_mark(16)), False, False, 0)
         self.staff_row.pack_start(label(a.get("staff_title") or t("staff"), "la-staff", wrap=False), False, False, 0)
-        self.staff_row.set_tooltip_text(t("staff"))
-        self.staff_row.show_all()
+        self.staff_row.set_tooltip_text(t("staff.p"))
+        for c in self.staff_row.get_children():
+            c.show()
 
     def fill_devices(self, sessions):
         for c in self.devices.get_children():
             self.devices.remove(c)
         icons = {"web": "web-browser-symbolic", "device": "web-browser-symbolic",
+                 "community": "system-users-symbolic", "dashboard": "web-browser-symbolic",
                  "lineos": "computer-symbolic", "lineos-lite": "computer-symbolic"}
         for s in sessions:
+            kind = t("k." + s["kind"]) if "k." + s["kind"] in T else t("k.web")
             row = Gtk.Box(spacing=12)
             row.pack_start(Gtk.Image.new_from_icon_name(icons.get(s["kind"], "computer-symbolic"), Gtk.IconSize.DND), False, False, 0)
             text = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
             top = Gtk.Box(spacing=8)
-            top.pack_start(label(s["label"] or t("k." + s["kind"]), wrap=False), False, False, 0)
+            top.pack_start(label(s["label"] or kind, wrap=False), False, False, 0)
             if s.get("current"):
                 top.pack_start(label(t("this"), "la-tag", wrap=False), False, False, 0)
             text.pack_start(top, False, False, 0)
-            text.pack_start(label(f'{t("k." + s["kind"])} · {t("used", w=ago(s["last_seen"]))}', "la-small"), False, False, 0)
+            text.pack_start(label(f'{kind} · {t("used", w=ago(s["last_seen"]))}', "la-small"), False, False, 0)
             row.pack_start(text, True, True, 0)
             if not s.get("current"):
                 b = Gtk.Button(label=t("out"), valign=Gtk.Align.CENTER)

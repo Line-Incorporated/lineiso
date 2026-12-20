@@ -33,13 +33,13 @@ cp "$QML"/calamares-sidebar.qml "$QML"/calamares-navigation.qml "$QML"/styleshee
 if [ "$STYLE" = fullscreen ]; then
     expand="fullscreen"
 else
-    expand="normal"
+    expand="noexpand"   # a page with much text must scroll, not push the buttons under the panel
 fi
 sed -i -e "s/^componentName:.*/componentName: $new/" \
        -e "s/^sidebar:.*/sidebar: qml/" \
        -e "s/^navigation:.*/navigation: qml/" \
        -e "s/^windowExpanding:.*/windowExpanding: $expand/" \
-       -e "s/^windowSize:.*/windowSize: 1180px,740px/" \
+       -e "s/^windowSize:.*/windowSize: 1180px,690px/" \
        -e "s/^windowPlacement:.*/windowPlacement: center/" \
        -e "s/^welcomeStyleCalamares:.*/welcomeStyleCalamares: false/" \
        "$dir/branding.desc"
