@@ -49,6 +49,41 @@ This repository builds the LineOS installer ISO and the LineOS packages.
 
 ---
 
+## 🆕 New editions and tools
+
+Part of LineOS 1.0, now in testing before the release. Some pictures show the Romanian interface; English is included too.
+
+<table>
+  <tr>
+    <td align="center" width="33%"><img src="docs/screenshots/new/edition-senior.png" alt="Senior: six big buttons" /><br/><sub><b>Senior: six big buttons</b></sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/new/senior-family.png" alt="Senior: set up by the family" /><br/><sub><b>Senior: set up by the family</b></sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/new/senior-reminder.png" alt="Senior: reminders" /><br/><sub><b>Senior: reminders</b></sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="33%"><img src="docs/screenshots/new/edition-family.png" alt="Family: time limits and web filter" /><br/><sub><b>Family: time limits and web filter</b></sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/new/edition-kiosk.png" alt="Kiosk: a public computer" /><br/><sub><b>Kiosk: a public computer</b></sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/new/edition-studio.png" alt="Studio: for creators" /><br/><sub><b>Studio: for creators</b></sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="33%"><img src="docs/screenshots/new/edition-gaming.png" alt="Gaming: starts in Steam" /><br/><sub><b>Gaming: starts in Steam</b></sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/new/edition-server.png" alt="Server: the family server page" /><br/><sub><b>Server: the family server page</b></sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/new/homework-teacher.png" alt="Education: collecting homework" /><br/><sub><b>Education: collecting homework</b></sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="33%"><img src="docs/screenshots/new/line-apps-linux.png" alt="Line Apps: Linux apps" /><br/><sub><b>Line Apps: Linux apps</b></sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/new/line-apps-windows.png" alt="Line Apps: Windows apps (Wine)" /><br/><sub><b>Line Apps: Windows apps (Wine)</b></sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/new/line-doctor.png" alt="Line Doctor" /><br/><sub><b>Line Doctor</b></sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="33%"><img src="docs/screenshots/new/move-from-windows.png" alt="Move from Windows" /><br/><sub><b>Move from Windows</b></sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/new/save-my-photos.png" alt="Save my photos" /><br/><sub><b>Save my photos</b></sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/new/new-owner.png" alt="A donated computer greets its new owner" /><br/><sub><b>A donated computer greets its new owner</b></sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="33%"><img src="docs/screenshots/new/crash-screen.png" alt="Crash screen with a LINE code" /><br/><sub><b>Crash screen with a LINE code</b></sub></td>
+  </tr>
+</table>
+
 ## 📸 Screenshots
 
 <table>
