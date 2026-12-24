@@ -3,114 +3,127 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LineOS 1.0 - the desktop Linux by Line Inc.</title>
-<meta name="description" content="LineOS 1.0 (Cookie): a free desktop operating system by Line Inc., with Line Browser built in, a Line account, crash screen, setup assistant and seven editions including Education, Family, Gaming, Kiosk, Senior, Server and Studio.">
+<title>LineOS &middot; Download</title>
+<meta name="description" content="LineOS by Line Inc.: a free desktop Linux built on Arch, with Line Browser inside, a Line account, a setup assistant and seven editions you pick in the installer.">
+<link rel="icon" href="logo.png">
 <style>
-  :root { --bg:#1e2124; --panel:#2a2e32; --text:#e8eaec; --muted:#9aa1a7; --green:#39c653; }
-  * { box-sizing: border-box; }
-  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--text); line-height:1.55; }
-  a { color: var(--green); }
-  header { padding: 4.5rem 1.5rem 3rem; text-align:center; background: radial-gradient(ellipse at 50% 0%, #2c3a30 0%, var(--bg) 70%); }
-  .mark { width:84px; height:84px; background:var(--green); margin:0 auto 1.2rem; position:relative; box-shadow:0 0 60px rgba(57,198,83,.35); }
-  .mark::after { content:""; position:absolute; left:31px; right:31px; bottom:24px; height:3px; background:var(--bg); }
-  h1 { font-size: clamp(2rem, 5vw, 3.2rem); margin:.2rem 0; font-weight:600; letter-spacing:-.01em; }
-  h1 span { color: var(--green); }
-  .tag { color: var(--muted); font-size:1.15rem; max-width: 42rem; margin: .6rem auto 1.6rem; }
-  .btn { display:inline-block; padding:.75rem 1.4rem; margin:.3rem; border-radius:6px; text-decoration:none; font-weight:600; }
-  .btn.primary { background:var(--green); color:#0d1410; }
-  .btn.ghost { border:1px solid #4a5056; color:var(--text); }
-  main { max-width: 68rem; margin: 0 auto; padding: 0 1.5rem 4rem; }
-  section { margin-top: 3.5rem; }
-  h2 { font-size:1.6rem; font-weight:600; margin-bottom:1rem; }
-  .grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap:1rem; }
-  .card { background:var(--panel); border-radius:8px; padding:1.1rem 1.2rem; }
-  .card h3 { margin:.1rem 0 .4rem; font-size:1.05rem; color:var(--green); font-weight:600; }
-  .card p { margin:0; color:var(--muted); font-size:.95rem; }
-  table { border-collapse: collapse; width:100%; background:var(--panel); border-radius:8px; overflow:hidden; }
-  th, td { text-align:left; padding:.6rem .9rem; border-bottom:1px solid #353a3f; font-size:.95rem; }
-  th { color: var(--green); font-weight:600; }
-  code, pre { background:#15181a; border-radius:5px; font-family: ui-monospace, "DejaVu Sans Mono", monospace; }
-  code { padding:.1rem .35rem; }
-  pre { padding:.9rem 1rem; overflow-x:auto; font-size:.9rem; }
-  footer { text-align:center; color: var(--muted); padding: 2rem 1rem 3rem; font-size:.9rem; border-top:1px solid #2f3337; }
+  :root { --bg:#0d120e; --card:#151c17; --line:#243026; --text:#e9f1ea; --muted:#9fb3a4; --green:#39c653; --green2:#1e7d32; }
+  @media (prefers-color-scheme: light) { :root { --bg:#f4f8f4; --card:#fff; --line:#d9e5da; --text:#142016; --muted:#4f6553; --green:#1e7d32; --green2:#17692a; } }
+  * { box-sizing:border-box }
+  body { margin:0; font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--text) }
+  main { max-width:920px; margin:0 auto; padding:48px 20px 64px }
+  header { display:flex; gap:18px; align-items:center; margin-bottom:8px }
+  header .mark { width:64px; height:64px; background:var(--green); border-radius:12px; position:relative; flex:none }
+  header .mark::after { content:""; position:absolute; left:24px; right:24px; bottom:18px; height:3px; background:var(--bg); border-radius:2px }
+  h1 { font-size:34px; margin:0; letter-spacing:-.5px }
+  .lead { color:var(--muted); margin:6px 0 32px; max-width:640px }
+  .ver { display:inline-block; font-size:14px; color:var(--green); border:1px solid var(--line); border-radius:99px; padding:2px 12px; margin-left:6px; vertical-align:middle }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:14px }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:20px }
+  .card h2 { font-size:18px; margin:0 0 2px }
+  .card p { color:var(--muted); font-size:14px; margin:0 0 14px }
+  a.btn { display:inline-block; background:var(--green); color:#06140a; font-weight:600; text-decoration:none; border-radius:10px; padding:9px 14px; margin:0 6px 6px 0; font-size:14px }
+  a.alt { background:transparent; color:var(--text); border:1px solid var(--line) }
+  a.btn:focus-visible { outline:3px solid var(--green2); outline-offset:2px }
+  pre { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 14px; overflow-x:auto; font-size:13px }
+  h3 { margin:36px 0 8px; font-size:17px }
+  .muted, footer { color:var(--muted); font-size:14px }
+  footer { margin-top:44px; border-top:1px solid var(--line); padding-top:18px }
+  footer a, .muted a { color:var(--green) }
+  .editions { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:10px; margin:14px 0 6px }
+  .ed { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 14px }
+  .ed b { color:var(--green); display:block; font-size:14px; margin-bottom:2px }
+  .ed span { color:var(--muted); font-size:13px }
 </style>
 </head>
 <body>
-<header>
-  <div class="mark" aria-hidden="true"></div>
-  <h1>Line<span>OS</span> 1.0</h1>
-  <p class="tag">A free desktop operating system by Line Inc. &mdash; Arch-based, with Line Browser built in, a Line account, a setup assistant and seven editions you pick in the installer.</p>
-  <a class="btn primary" href="https://github.com/Line-Incorporated/lineiso/releases/latest">Download the ISO</a>
-  <a class="btn ghost" href="edu/">Education Edition</a>
-  <a class="btn ghost" href="https://lineinc.ro">Line Inc. &mdash; Support &amp; Docs</a>
-  <a class="btn ghost" href="https://github.com/Line-Incorporated/lineiso">Source on GitHub</a>
-</header>
 <main>
-  <section>
-    <h2>What is LineOS</h2>
-    <p>LineOS is a desktop Linux built by Line Inc. The live ISO starts without installing; the installer (Calamares) installs it on the disk in a few minutes. You pick the edition at install time:</p>
-    <div class="grid">
-      <div class="card"><h3>LineOS</h3><p>The default desktop for most people, with every Line feature on.</p></div>
-      <div class="card"><h3>Education</h3><p>Student and teacher accounts, Veyon classroom monitoring, an Education Panel for the teacher.</p></div>
-      <div class="card"><h3>Family</h3><p>A simple layout for home, with time limits for children.</p></div>
-      <div class="card"><h3>Gaming</h3><p>Starts straight into Steam, like a Steam Deck.</p></div>
-      <div class="card"><h3>Kiosk</h3><p>Resets at sign-out, for libraries and public computers.</p></div>
-      <div class="card"><h3>Senior</h3><p>Big buttons, simple layout, "Ask the family for help".</p></div>
-      <div class="card"><h3>Server</h3><p>An old PC becomes a family server for pictures, files and media.</p></div>
-      <div class="card"><h3>Studio</h3><p>Low-latency sound, OBS, Kdenlive for creators.</p></div>
-    </div>
-  </section>
+  <header>
+    <div class="mark" aria-hidden="true"></div>
+    <div><h1>LineOS <span class="ver" id="ver">1.0 (Cookie)</span></h1></div>
+  </header>
+  <p class="lead">A free desktop Linux by Line Inc. Built on Arch, with Line Browser inside, a Line account, a setup assistant and seven editions you pick at install time. Signed updates come from GitHub Pages.</p>
 
-  <section>
-    <h2>What is inside</h2>
-    <div class="grid">
-      <div class="card"><h3>Line Browser</h3><p>The official browser, built on Mozilla Gecko, with Line Shield, Line Guard, Line Tools and Cookie Shield.</p></div>
-      <div class="card"><h3>Line account</h3><p>One account for Line Browser, LineOS, Line Community and lineinc.ro, with 2-step verification.</p></div>
-      <div class="card"><h3>Setup assistant</h3><p>First-start wizard: language, theme, account, apps and privacy in one place.</p></div>
-      <div class="card"><h3>Crash screen</h3><p>A Line-branded crash screen with a QR code to the exact LINE-XXXX error page.</p></div>
-      <div class="card"><h3>LineOS Settings</h3><p>One app for the settings most people ever change.</p></div>
-      <div class="card"><h3>Signed updates</h3><p>Packages signed with the LineOS key; <code>lineos-update</code> pulls them.</p></div>
-    </div>
-  </section>
+  <div class="grid">
+    <section class="card">
+      <h2>LineOS live ISO</h2>
+      <p>x86_64 &middot; writes to a USB, boots and installs with Calamares</p>
+      <a class="btn" data-file="LineOS-{v}-Cookie-x86_64.iso">Download the ISO</a>
+      <a class="btn alt" data-file="LineOS-{v}-Cookie-x86_64.iso.sig">Signature</a>
+    </section>
+    <section class="card">
+      <h2>LineOS Lite</h2>
+      <p>Xfce on Alpine Linux &middot; 32- and 64-bit, for old and new PCs</p>
+      <a class="btn" href="https://line-inc.github.io/lineoslite/">Open the Lite site</a>
+    </section>
+    <section class="card">
+      <h2>LineOS Education Edition</h2>
+      <p>Student and teacher accounts, Veyon, Education Panel</p>
+      <a class="btn" href="edu/">Open the Education page</a>
+    </section>
+    <section class="card">
+      <h2>Already on LineOS?</h2>
+      <p>Updates are signed with the LineOS key and come from Pages.</p>
+      <a class="btn" href="x86_64/">See all packages</a>
+      <a class="btn alt" href="lineos.asc">Signing key</a>
+    </section>
+  </div>
 
-  <section>
-    <h2>Download</h2>
-    <p>The ISO is on GitHub Releases, and a signed package repository is here at <code>https://line-incorporated.github.io/lineiso/</code>.</p>
-    <table>
-      <tr><th>What</th><th>Where</th></tr>
-      <tr><td>LineOS 1.0 (Cookie) &mdash; the live/install ISO</td><td><a href="https://github.com/Line-Incorporated/lineiso/releases/latest">GitHub Releases</a></td></tr>
-      <tr><td>LineOS Lite (32- and 64-bit)</td><td><a href="https://line-inc.github.io/lineoslite/">LineOS Lite site</a></td></tr>
-      <tr><td>Education Edition packages</td><td><a href="edu/">Education Edition</a></td></tr>
-      <tr><td>Signing key</td><td><a href="lineos.asc">lineos.asc</a>, fingerprint <code>6512 D4ED F472 0AE7 D26B 0BD8 F4E7 BD86 8B40 FF28</code></td></tr>
-    </table>
-  </section>
+  <h3>Editions</h3>
+  <p class="muted">Pick one in the Calamares installer; every edition is the same LineOS underneath.</p>
+  <div class="editions">
+    <div class="ed"><b>LineOS</b><span>The default desktop, every Line feature on.</span></div>
+    <div class="ed"><b>Education</b><span>Student &amp; teacher accounts, Veyon, Education Panel.</span></div>
+    <div class="ed"><b>Family</b><span>Simple layout, time limits for children.</span></div>
+    <div class="ed"><b>Gaming</b><span>Starts straight into Steam, like a Steam Deck.</span></div>
+    <div class="ed"><b>Kiosk</b><span>Resets at sign-out; for libraries and public PCs.</span></div>
+    <div class="ed"><b>Senior</b><span>Big buttons, "Ask the family for help".</span></div>
+    <div class="ed"><b>Server</b><span>Family server for pictures, files and media.</span></div>
+    <div class="ed"><b>Studio</b><span>Low-latency sound, OBS, Kdenlive for creators.</span></div>
+  </div>
 
-  <section>
-    <h2>Install it on your computer</h2>
-    <p>Write the ISO to a USB stick (at least 8 GB) with Rufus, balenaEtcher or <code>dd</code>. Boot from the stick; the live session starts automatically. Click <b>Install LineOS</b> on the desktop to install.</p>
-    <p>Minimum: 2 GB RAM, 20 GB disk, x86_64 CPU. Recommended: 4 GB RAM, 40 GB disk.</p>
-  </section>
+  <h3>What is inside</h3>
+  <div class="grid">
+    <div class="ed"><b>Line Browser</b><span>The official browser, Mozilla Gecko, with Line Shield, Line Guard and Cookie Shield.</span></div>
+    <div class="ed"><b>Line account</b><span>One account for Line Browser, LineOS and lineinc.ro, with 2-step verification.</span></div>
+    <div class="ed"><b>Setup assistant</b><span>First-start wizard: language, theme, account, apps and privacy.</span></div>
+    <div class="ed"><b>Crash screen</b><span>A Line-branded crash screen with a QR to the LINE-XXXX error page.</span></div>
+  </div>
 
-  <section>
-    <h2>Keep it up to date</h2>
-    <p>LineOS checks for updates by itself. To update at any time, open a terminal and run:</p>
-    <pre>lineos-update       # LineOS updates
-sudo pacman -Syu    # the whole system</pre>
-    <p>Updates are signed with the LineOS key and come from the package repository at <code>https://line-incorporated.github.io/lineiso/x86_64</code>; a new build is published after every change to the LineOS packages.</p>
-    <p>Already on LineOS? Add the repository to <code>/etc/pacman.conf</code>:</p>
-    <pre>[lineos]
+  <h3>Install on your PC</h3>
+  <p class="muted">Write the ISO to a USB stick (at least 8 GB) with Rufus, balenaEtcher or <code>dd</code>, boot from the stick, and click <b>Install LineOS</b> on the desktop. Minimum: 2 GB RAM, 20 GB disk, x86_64 CPU; recommended: 4 GB RAM, 40 GB disk.</p>
+
+  <h3>Add the repository to an existing install</h3>
+  <pre>[lineos]
 SigLevel = Required
 Server = https://line-incorporated.github.io/lineiso/$arch</pre>
-    <p>Latest build: <b>@BUILT_VERSION@</b>, built @BUILT@. See all packages: <a href="x86_64/">x86_64 &rarr;</a></p>
-  </section>
+  <p class="muted">Then <code>sudo pacman -Syu</code> or <code>lineos-update</code>. Latest build: <b id="build">@BUILT_VERSION@</b>, built <span id="built">@BUILT@</span>. Signing key fingerprint <code>6512 D4ED F472 0AE7 D26B 0BD8 F4E7 BD86 8B40 FF28</code>.</p>
 
-  <section>
-    <h2>License and source</h2>
-    <p>LineOS is open source. The LineOS packages are under GPL-3.0; the Line Inc. branding (names, logos, screenshots) is reserved. The sources are on GitHub: <a href="https://github.com/Line-Incorporated/lineiso">Line-Incorporated/lineiso</a>. Issues and ideas also go there.</p>
-  </section>
+  <footer>
+    <a href="https://github.com/Line-Incorporated/lineiso/releases">All releases</a> &middot;
+    <a href="https://github.com/Line-Incorporated/lineiso">Source code</a> &middot;
+    <a href="https://lineinc.ro/">lineinc.ro</a> &middot;
+    <a href="https://discord.gg/w4F7QAuHBf">Discord</a>
+    <p>LineOS is open source. LineOS packages are under GPL-3.0; the Line Inc. branding (names, logos, screenshots) is reserved. Arch Linux is an independent project; LineOS is not endorsed by Arch.</p>
+  </footer>
 </main>
-<footer>
-  LineOS by <a href="https://lineinc.ro">Line Inc.</a> &middot; <a href="https://github.com/Line-Incorporated/lineiso">Source on GitHub</a> &middot; <a href="https://support.lineinc.ro">Support</a>
-</footer>
+<script>
+// Links point at the newest release; without the GitHub API they open the release page.
+const REL = "https://github.com/Line-Incorporated/lineiso/releases";
+const links = document.querySelectorAll("a[data-file]");
+links.forEach(a => a.href = REL + "/latest");
+fetch("https://api.github.com/repos/Line-Incorporated/lineiso/releases/latest")
+  .then(r => r.ok ? r.json() : Promise.reject())
+  .then(rel => {
+    const v = rel.tag_name.replace(/^v/i, "");
+    const assets = new Set(rel.assets.map(x => x.name));
+    document.getElementById("ver").textContent = v + " (Cookie)";
+    links.forEach(a => {
+      const name = a.dataset.file.replace("{v}", v);
+      a.href = assets.has(name) ? `${REL}/download/${rel.tag_name}/${name}` : rel.html_url;
+    });
+  })
+  .catch(() => {});
+</script>
 </body>
 </html>
