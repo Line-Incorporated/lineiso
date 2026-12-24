@@ -136,21 +136,22 @@ gpg --homedir "$kh" --batch --armor --export "$MAIN_FPR" > "$OUT/lineos.asc"
 gpg --homedir "$kh" --batch --armor --export "$BACKUP_FPR" > "$OUT/lineos-backup.asc"
 rm -rf "$kh"
 
-cat > "$OUT/index.html" << HTML
+# Rich download page from site/index.html, with the latest build stamped in.
+python3 - "$work/site/index.html" "$OUT/index.html" "$(date -u '+%Y-%m-%d %H:%M UTC')" "$LINEOS_PKGVER" << 'PY'
+import sys
+src, dst, built, ver = sys.argv[1:5]
+t = open(src).read()
+open(dst, "w").write(t.replace("@BUILT@", built).replace("@BUILT_VERSION@", ver))
+PY
+# Also list every package at /x86_64/, for people who look there directly.
+cat > "$repo/index.html" << HTML
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>LineOS package repository</title></head>
+<html lang="en"><head><meta charset="utf-8"><title>LineOS packages &mdash; x86_64</title></head>
 <body style="font-family:sans-serif;max-width:46em;margin:3em auto;padding:0 1em">
-<h1>LineOS package repository</h1>
-<p>Updates for LineOS by Line Inc. &ndash; <a href="https://lineinc.ro">lineinc.ro</a></p>
-<p>Version <b>$LINEOS_PKGVER</b>, built $(date -u '+%Y-%m-%d %H:%M UTC').</p>
-<p>Already part of LineOS. To update: <code>lineos-update</code> or <code>sudo pacman -Syu</code></p>
-<p>Packages are signed with the LineOS key <code>6512 D4ED F472 0AE7 D26B 0BD8 F4E7 BD86 8B40 FF28</code> (<a href="lineos.asc">lineos.asc</a>).</p>
-<pre>[lineos]
-SigLevel = Required
-Server = https://line-incorporated.github.io/lineiso/\$arch</pre>
-<p>Schools: <a href="edu/">LineOS Education Edition</a> has its own repository and update page.</p>
+<h1>LineOS packages (x86_64)</h1>
+<p>Version <b>$LINEOS_PKGVER</b>, built $(date -u '+%Y-%m-%d %H:%M UTC'). <a href="../">&larr; back to the LineOS page</a></p>
 <ul>
-$(cd "$repo" && for f in *.pkg.tar.zst; do echo "<li><a href=\"x86_64/$f\">$f</a></li>"; done)
+$(cd "$repo" && for f in *.pkg.tar.zst; do echo "<li><a href=\"$f\">$f</a></li>"; done)
 </ul>
 </body></html>
 HTML

@@ -24,6 +24,7 @@ on:
       - "account/**"
       - "setup/**"
       - "settings/**"
+      - "site/**"
       - ".github/workflows/lineos-repo.yml"
       - ".github/scripts/build-lineos-repo.sh"
   schedule:
