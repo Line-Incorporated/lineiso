@@ -143,6 +143,10 @@ src, dst, built, ver = sys.argv[1:5]
 t = open(src).read()
 open(dst, "w").write(t.replace("@BUILT@", built).replace("@BUILT_VERSION@", ver))
 PY
+# Copy every other file from site/ (logo.png and the like) alongside index.html.
+for f in "$work/site/"*; do
+    [ -f "$f" ] && [ "${f##*/}" != "index.html" ] && cp "$f" "$OUT/"
+done
 # Also list every package at /x86_64/, for people who look there directly.
 cat > "$repo/index.html" << HTML
 <!DOCTYPE html>
