@@ -54,6 +54,13 @@ jobs:
               cp -a /src /home/builder/lineiso
               chown -R builder:builder /home/builder/lineiso
               cd /home/builder/lineiso
+              # AUR: ckbcomp is a Calamares dep and only lives in AUR.
+              su builder -c "
+                set -e
+                cd /tmp
+                git clone --depth=1 https://aur.archlinux.org/ckbcomp.git
+                cd ckbcomp && makepkg -si --noconfirm
+              "
               # prepare.sh needs sudo for makepkg -s on calamares
               su builder -c "bash ./prepare.sh"
               # mkarchiso runs as root
