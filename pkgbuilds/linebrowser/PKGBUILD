@@ -6,7 +6,7 @@
 # (SHA256SUMS of the release).
 
 pkgname=linebrowser
-pkgver=1.0.5
+pkgver=1.0.6
 pkgrel=1
 pkgdesc="Line Browser: a private web browser by Line Inc., built on Mozilla Gecko"
 arch=('x86_64')
@@ -19,7 +19,7 @@ conflicts=('linebrowser-bin')
 options=('!strip' '!debug')
 source=("https://github.com/line-inc/linebrowser/releases/download/v$pkgver/linebrowser-$pkgver-linux-x86_64.tar.xz"
         'linebrowser.desktop')
-sha256sums=('8b9947daccbe8a266f08ef52c33ad596867d708a3094309281fa62de05ab818e'
+sha256sums=('e816a06cd9e5a1ca478a63653c5e2c3c2cb6a9840dd47cb8e54b18585678540e'
             'SKIP')
 
 package() {
