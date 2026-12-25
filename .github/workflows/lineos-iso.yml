@@ -68,6 +68,14 @@ jobs:
               # mirrorlist lives in .github/scripts/ in the repo.
               install -Dm644 /src/.github/scripts/endeavouros-mirrorlist \
                 /etc/pacman.d/endeavouros-mirrorlist
+              # The ISO pacstraps EndeavourOS packages signed by "manuel".
+              # Add [endeavouros] to the host pacman.conf and install their
+              # keyring, so pacstrap trusts those signatures.
+              cat /src/pacman.conf > /etc/pacman.conf
+              pacman-key --init
+              pacman-key --populate archlinux
+              pacman -Sy --noconfirm endeavouros-keyring
+              pacman-key --populate endeavouros
               # mkarchiso runs as root
               ./mkarchiso -v .
               # Collect result
@@ -106,4 +114,4 @@ jobs:
             && gh release upload "$TAG" iso/* --clobber \
             || gh release create "$TAG" iso/* \
                  --title "LineOS $TAG" \
-                 --notes "LineOS live ISO with the Calamares installer and LineBrowser bundled."
+                 --notes "LineOS live ISO."
