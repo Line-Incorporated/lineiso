@@ -116,8 +116,24 @@ jobs:
         run: |
           TAG="${{ inputs.tag || 'v1.0' }}"
           ls -la iso
+          # GitHub release assets are capped at 2 GiB. Split any ISO above
+          # that into 1900-MiB parts and upload them, plus a .join script to
+          # stitch them back on download.
+          cd iso
+          for f in *.iso; do
+            sz=$(stat -c %s "$f")
+            if [ "$sz" -ge 2147483648 ]; then
+              split -b 1900M -d -a 2 "$f" "$f.part"
+              sha256sum "$f" > "$f.sha256"
+              printf '#!/bin/sh\nset -e\ncat "%s".part?? > "%s"\nsha256sum -c "%s.sha256"\nrm -f "%s".part??\necho "OK: %s"\n' "$f" "$f" "$f" "$f" "$f" > "$f.join.sh"
+              chmod +x "$f.join.sh"
+              rm -f "$f"
+            fi
+          done
+          ls -la
+          cd -
           gh release view "$TAG" >/dev/null 2>&1 \
             && gh release upload "$TAG" iso/* --clobber \
             || gh release create "$TAG" iso/* \
                  --title "LineOS $TAG" \
-                 --notes "LineOS live ISO."
+                 --notes "LineOS live ISO. If the ISO is split into .part00/.part01, download all parts and the .join.sh, then run: sh <iso>.join.sh"
