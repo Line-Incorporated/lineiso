@@ -63,6 +63,14 @@ jobs:
               "
               # prepare.sh needs sudo for makepkg -s on calamares
               su builder -c "bash ./prepare.sh"
+              # mkarchiso reads /etc/pacman.d/endeavouros-mirrorlist (the
+              # endeavouros repo supplies a handful of eos-* packages); drop
+              # a minimal mirrorlist in place so the ISO root bootstraps.
+              cat > /etc/pacman.d/endeavouros-mirrorlist <<"EOS"
+Server = https://mirror.alpix.eu/endeavouros/repo/$repo/$arch
+Server = https://ftp.acc.umu.se/mirror/endeavouros/repo/$repo/$arch
+Server = https://ger.mirror.pkgbuild.com/endeavouros/repo/$repo/$arch
+EOS
               # mkarchiso runs as root
               ./mkarchiso -v .
               # Collect result
