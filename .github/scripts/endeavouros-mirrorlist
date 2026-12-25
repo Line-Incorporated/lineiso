@@ -1,0 +1,5 @@
+## EndeavourOS mirrorlist used by mkarchiso on the GitHub runner. The ISO
+## root bootstraps a handful of eos-* packages from the [endeavouros] repo.
+Server = https://mirror.alpix.eu/endeavouros/repo/$repo/$arch
+Server = https://ftp.acc.umu.se/mirror/endeavouros/repo/$repo/$arch
+Server = https://ger.mirror.pkgbuild.com/endeavouros/repo/$repo/$arch
