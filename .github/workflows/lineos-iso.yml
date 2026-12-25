@@ -1,0 +1,97 @@
+# LineOS ISO build - Line Inc. (https://lineinc.ro)
+#
+# Builds the LineOS live ISO (x86_64) in a privileged archlinux container
+# on a GitHub runner, so the build does not need a local Arch install.
+# Starts on hand (workflow_dispatch), or when the Line Browser package
+# bumps (pkgbuilds/linebrowser/PKGBUILD).
+#
+# Result: ISO + .sha256 uploaded as a workflow artifact. When started with
+# release=true, also attached to a GitHub release at tag v<TAG>.
+
+name: LineOS ISO
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - "pkgbuilds/linebrowser/PKGBUILD"
+      - ".github/workflows/lineos-iso.yml"
+  workflow_dispatch:
+    inputs:
+      release:
+        description: "Attach the ISO to the LineOS release"
+        type: boolean
+        default: false
+      tag:
+        description: "Release tag (ignored if release=false)"
+        default: "v1.0"
+
+concurrency:
+  group: lineos-iso
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build the ISO in an Arch Linux container
+        run: |
+          mkdir -p out
+          docker run --rm --privileged \
+            -v "$PWD:/src" -v "$PWD/out:/out" \
+            archlinux:base-devel bash -lc '
+              set -euo pipefail
+              # Pre-flight: tools the ISO prepare step needs
+              pacman -Sy --noconfirm --needed archiso imagemagick git sudo rsync \
+                qt6-base qt6-tools qt6-svg qt6-webengine qt6-multimedia \
+                python python-yaml boost extra-cmake-modules kpmcore \
+                yaml-cpp polkit-qt6 libpwquality
+              useradd -m -G wheel builder
+              echo "builder ALL=(ALL) NOPASSWD: ALL" > /etc/sudoers.d/builder
+              cp -a /src /home/builder/lineiso
+              chown -R builder:builder /home/builder/lineiso
+              cd /home/builder/lineiso
+              # prepare.sh needs sudo for makepkg -s on calamares
+              su builder -c "bash ./prepare.sh"
+              # mkarchiso runs as root
+              ./mkarchiso -v .
+              # Collect result
+              f=$(ls out/*.iso | head -1)
+              sha256sum "$f" > "$f.sha256"
+              cp out/*.iso out/*.sha256 /out/
+              ls -la /out
+            '
+      - uses: actions/upload-artifact@v7
+        with:
+          name: iso-x86_64
+          path: |
+            out/*.iso
+            out/*.sha256
+          if-no-files-found: error
+
+  release:
+    needs: build
+    if: ${{ inputs.release == true }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: iso-x86_64
+          path: iso
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${{ inputs.tag || 'v1.0' }}"
+          ls -la iso
+          gh release view "$TAG" >/dev/null 2>&1 \
+            && gh release upload "$TAG" iso/* --clobber \
+            || gh release create "$TAG" iso/* \
+                 --title "LineOS $TAG" \
+                 --notes "LineOS live ISO with the Calamares installer and LineBrowser bundled."
