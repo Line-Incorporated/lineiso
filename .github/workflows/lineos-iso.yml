@@ -69,13 +69,19 @@ jobs:
               install -Dm644 /src/.github/scripts/endeavouros-mirrorlist \
                 /etc/pacman.d/endeavouros-mirrorlist
               # The ISO pacstraps EndeavourOS packages signed by "manuel".
-              # Add [endeavouros] to the host pacman.conf and install their
-              # keyring, so pacstrap trusts those signatures.
-              cat /src/pacman.conf > /etc/pacman.conf
+              # Fetch the keyring package directly, install it with pacman -U
+              # under a config that disables sig check, then populate the host
+              # keyring so mkarchiso trusts eos-* at pacstrap time.
               pacman-key --init
               pacman-key --populate archlinux
-              pacman -Sy --noconfirm endeavouros-keyring
+              M=https://mirror.alpix.eu/endeavouros/repo/endeavouros/x86_64
+              KEYRING=$(curl -sfL "$M/" | grep -oE "endeavouros-keyring-[0-9][^\"<>]*\.pkg\.tar\.zst" | sort -V | tail -1)
+              curl -sfLO "$M/$KEYRING"
+              printf "[options]\nArchitecture = auto\nSigLevel = Never\nLocalFileSigLevel = Never\n" > /tmp/pm-nosig.conf
+              pacman -U --noconfirm --config /tmp/pm-nosig.conf "$KEYRING"
               pacman-key --populate endeavouros
+              # Add [endeavouros] to the host pacman.conf so mkarchiso resolves
+              cat /src/pacman.conf > /etc/pacman.conf
               # mkarchiso runs as root
               ./mkarchiso -v .
               # Collect result
