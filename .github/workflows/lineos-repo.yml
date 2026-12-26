@@ -1,6 +1,6 @@
 # Builds the LineOS packages (pkgbuilds/lineos-*) from airootfs/ and publishes
 # the [lineos] pacman repository on GitHub Pages:
-#   https://line-incorporated.github.io/lineiso/x86_64
+#   https://line-inc.github.io/lineiso/x86_64
 # Every push to main that changes airootfs/ or pkgbuilds/ makes a new version,
 # which installed LineOS systems receive with "sudo pacman -Syu" / "lineos-update".
 # Every Monday the packages are rebuilt and test-installed on the current Arch
@@ -8,7 +8,7 @@
 # something they need, the run fails (e-mail) and the published repository
 # stays as it was.
 #
-# One-time setup: GitHub -> Line-Incorporated/lineiso -> Settings -> Pages ->
+# One-time setup: GitHub -> line-inc/lineiso -> Settings -> Pages ->
 # Build and deployment -> Source: "GitHub Actions".
 
 name: LineOS package repository

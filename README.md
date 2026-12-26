@@ -12,7 +12,7 @@
 <p align="center">
   <a href="https://lineinc.ro"><img src="https://img.shields.io/badge/Website-lineinc.ro-00E676?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Website" /></a>
   <a href="https://discord.gg/w4F7QAuHBf"><img src="https://img.shields.io/badge/Discord-Join%20Community-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord" /></a>
-  <a href="https://github.com/Line-Incorporated/lineiso"><img src="https://img.shields.io/badge/GitHub-Line%20Inc.-181717?style=for-the-badge&logo=github&logoColor=white" alt="GitHub" /></a>
+  <a href="https://github.com/line-inc/lineiso"><img src="https://img.shields.io/badge/GitHub-Line%20Inc.-181717?style=for-the-badge&logo=github&logoColor=white" alt="GitHub" /></a>
 </p>
 
 <p align="center">
@@ -21,7 +21,7 @@
   <img src="https://img.shields.io/badge/Session-Wayland-FFBC00?style=flat-square&logo=wayland&logoColor=black" alt="Wayland" />
   <img src="https://img.shields.io/badge/Arch-x86__64-34C759?style=flat-square" alt="x86_64" />
   <img src="https://img.shields.io/badge/Packages-Signed-34C759?style=flat-square&logo=gnuprivacyguard&logoColor=white" alt="Signed packages" />
-  <a href="https://github.com/Line-Incorporated/lineiso/actions/workflows/lineos-repo.yml"><img src="https://img.shields.io/github/actions/workflow/status/Line-Incorporated/lineiso/lineos-repo.yml?branch=main&style=flat-square&label=LineOS%20repo" alt="LineOS repository build" /></a>
+  <a href="https://github.com/line-inc/lineiso/actions/workflows/lineos-repo.yml"><img src="https://img.shields.io/github/actions/workflow/status/line-inc/lineiso/lineos-repo.yml?branch=main&style=flat-square&label=LineOS%20repo" alt="LineOS repository build" /></a>
 </p>
 
 ---
@@ -255,7 +255,7 @@ Add the repository to `/etc/pacman.conf`:
 ```ini
 [lineos-edu]
 SigLevel = Required
-Server = https://line-incorporated.github.io/lineiso/edu/$arch
+Server = https://line-inc.github.io/lineiso/edu/$arch
 ```
 then:
 ```sh
@@ -356,7 +356,7 @@ Only a computer that has the classroom key can connect to the student computers.
 
 ### Updates
 
-The Education Edition updates together with the rest of LineOS (`lineos-update` or the update notification). Its packages come from their own repository, with their own page listing the latest Education updates (for example a new Veyon version): **[LineOS Education Edition updates](https://line-incorporated.github.io/lineiso/edu/)**.
+The Education Edition updates together with the rest of LineOS (`lineos-update` or the update notification). Its packages come from their own repository, with their own page listing the latest Education updates (for example a new Veyon version): **[LineOS Education Edition updates](https://line-inc.github.io/lineiso/edu/)**.
 
 ### For administrators
 
@@ -393,7 +393,7 @@ needs `archiso`, `arch-install-scripts`, `base-devel` and the EndeavourOS reposi
 enabled on the build host.
 
 ```bash
-git clone https://github.com/Line-Incorporated/lineiso.git
+git clone https://github.com/line-inc/lineiso.git
 cd lineiso
 ./prepare.sh            # as a normal user: live wallpaper date, Calamares package
 sudo ./mkarchiso -v .   # produces out/LineOS-1.0-Cookie.iso
@@ -425,7 +425,7 @@ sudo ./mkarchiso -v .   # produces out/LineOS-1.0-Cookie.iso
 <summary><b>How LineOS updates reach installed systems</b></summary>
 
 LineOS has its own pacman repository, `[lineos]`, published on GitHub Pages:
-`https://line-incorporated.github.io/lineiso/x86_64`. It holds three packages built from
+`https://line-inc.github.io/lineiso/x86_64`. It holds three packages built from
 `airootfs/` and `pkgbuilds/`:
 
 * `lineos-branding` - os-release, wallpapers, icons, Plasma look and feel, login screen, boot animation
@@ -443,7 +443,7 @@ How an update reaches users:
 New files that installed systems should receive must also be listed in the
 PKGBUILD's `_files` (lineos-branding) or `package()` (lineos-welcome).
 
-One-time setup: GitHub, `Line-Incorporated/lineiso`, Settings, Pages, Source: "GitHub Actions".
+One-time setup: GitHub, `line-inc/lineiso`, Settings, Pages, Source: "GitHub Actions".
 
 </details>
 
@@ -471,7 +471,7 @@ certificate and ship a new key in `lineos-keyring`.
 - 🏦 **PayPal**: [Support us!](https://www.paypal.me/lineincofficial)
 - ✉️ **Support & Contact**: [lineinc.ro/contact/](https://lineinc.ro/contact/)
 - 💬 **Discord Community**: [discord.gg/w4F7QAuHBf](https://discord.gg/w4F7QAuHBf)
-- 🐙 **GitHub Repository**: [github.com/Line-Incorporated/lineiso](https://github.com/Line-Incorporated/lineiso)
+- 🐙 **GitHub Repository**: [github.com/line-inc/lineiso](https://github.com/line-inc/lineiso)
 
 ---
 

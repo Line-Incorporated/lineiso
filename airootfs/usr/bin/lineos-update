@@ -9,7 +9,7 @@
 # Extra arguments are passed on to pacman / yay, e.g. "lineos-update --noconfirm".
 
 set -o pipefail
-SITE='https://line-incorporated.github.io/lineiso'
+SITE='https://line-inc.github.io/lineiso'
 REPO_URL="$SITE/\$arch"
 # LineOS Package Signing (Line Inc.) <packages@lineinc.ro>
 KEY_FPR='6512D4EDF4720AE7D26B0BD8F4E7BD868B40FF28'

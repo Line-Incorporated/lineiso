@@ -48,7 +48,7 @@
     <section class="card">
       <h2>LineOS live ISO</h2>
       <p>x86_64 &middot; writes to a USB, boots and installs with Calamares</p>
-      <a class="btn" href="https://github.com/Line-Incorporated/lineiso/releases/latest">GitHub</a>
+      <a class="btn" href="https://github.com/line-inc/lineiso/releases/latest">GitHub</a>
       <a class="btn alt" href="#mirrors">Other mirrors</a>
     </section>
     <section class="card">
@@ -96,7 +96,7 @@
     <section class="card">
       <h2>GitHub Releases</h2>
       <p>Primary source &middot; verified builds</p>
-      <a class="btn" href="https://github.com/Line-Incorporated/lineiso/releases">Open on GitHub</a>
+      <a class="btn" href="https://github.com/line-inc/lineiso/releases">Open on GitHub</a>
     </section>
     <section class="card">
       <h2>Internet Archive</h2>
@@ -121,12 +121,12 @@
   <h3>Add the repository to an existing install</h3>
   <pre>[lineos]
 SigLevel = Required
-Server = https://line-incorporated.github.io/lineiso/$arch</pre>
+Server = https://line-inc.github.io/lineiso/$arch</pre>
   <p class="muted">Then <code>sudo pacman -Syu</code> or <code>lineos-update</code>. Latest build: <b id="build">@BUILT_VERSION@</b>, built <span id="built">@BUILT@</span>. Signing key fingerprint <code>6512 D4ED F472 0AE7 D26B 0BD8 F4E7 BD86 8B40 FF28</code>.</p>
 
   <footer>
-    <a href="https://github.com/Line-Incorporated/lineiso/releases">All releases</a> &middot;
-    <a href="https://github.com/Line-Incorporated/lineiso">Source code</a> &middot;
+    <a href="https://github.com/line-inc/lineiso/releases">All releases</a> &middot;
+    <a href="https://github.com/line-inc/lineiso">Source code</a> &middot;
     <a href="https://lineinc.ro/">lineinc.ro</a> &middot;
     <a href="https://discord.gg/w4F7QAuHBf">Discord</a>
     <p>LineOS is open source. LineOS packages are under GPL-3.0; the Line Inc. branding (names, logos, screenshots) is reserved. Arch Linux is an independent project; LineOS is not endorsed by Arch.</p>
@@ -134,10 +134,10 @@ Server = https://line-incorporated.github.io/lineiso/$arch</pre>
 </main>
 <script>
 // Links point at the newest release; without the GitHub API they open the release page.
-const REL = "https://github.com/Line-Incorporated/lineiso/releases";
+const REL = "https://github.com/line-inc/lineiso/releases";
 const links = document.querySelectorAll("a[data-file]");
 links.forEach(a => a.href = REL + "/latest");
-fetch("https://api.github.com/repos/Line-Incorporated/lineiso/releases/latest")
+fetch("https://api.github.com/repos/line-inc/lineiso/releases/latest")
   .then(r => r.ok ? r.json() : Promise.reject())
   .then(rel => {
     const v = rel.tag_name.replace(/^v/i, "");

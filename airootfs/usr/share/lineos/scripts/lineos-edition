@@ -18,10 +18,10 @@ repo_add() {
     grep -q '^\[lineos-edu\]' "$conf" && return
     cat >> "$conf" << 'CONF'
 
-# LineOS Education Edition (Line Inc.): its own updates, https://line-incorporated.github.io/lineiso/edu/
+# LineOS Education Edition (Line Inc.): its own updates, https://line-inc.github.io/lineiso/edu/
 [lineos-edu]
 SigLevel = Required
-Server = https://line-incorporated.github.io/lineiso/edu/$arch
+Server = https://line-inc.github.io/lineiso/edu/$arch
 CONF
 }
 
@@ -41,7 +41,7 @@ edu)
     repo_add
     # fetch only the [lineos-edu] database (no "pacman -Sy" of every repo:
     # that would leave a partial upgrade); offline it comes with the first update
-    sync="$root/var/lib/pacman/sync"; base=https://line-incorporated.github.io/lineiso/edu/x86_64
+    sync="$root/var/lib/pacman/sync"; base=https://line-inc.github.io/lineiso/edu/x86_64
     for f in lineos-edu.db lineos-edu.db.sig; do
         curl -fsL --max-time 30 -o "$sync/$f.part" "$base/$f" && mv "$sync/$f.part" "$sync/$f" || rm -f "$sync/$f.part"
     done
